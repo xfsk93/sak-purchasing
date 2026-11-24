@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261119194204">
+<meta name="sak-build" content="20261124212553">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -402,9 +402,27 @@ table.mini th { font-size: 11px; }
    Provides window.claude.use('db' | 'user' | 'downloads') with the same shape the app
    uses inside Claude, backed by Supabase Auth + a single `docs` table, plus the sign-in screen. */
 (function () {
-  var SB_URL = 'https://pvocvybvosczqlxpmbza.supabase.co';
+  var SB_DIRECT = 'https://pvocvybvosczqlxpmbza.supabase.co';
+  /* Relay for networks that block *.supabase.co (supabase/proxy/worker.js on Cloudflare). Empty = talk to Supabase directly. */
+  var SB_RELAY = '';
+  var SB_URL = SB_RELAY && SB_RELAY.indexOf('__') !== 0 ? SB_RELAY.replace(/\/$/, '') : SB_DIRECT;
   var SB_KEY = 'sb_publishable_AnOtgAqjHA3NBOMj1Y5OGQ_YR1N0ztw';
-  var sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+  /* A tab frozen in the middle of renewing the sign-in (laptop asleep, tab suspended) can hold the
+     shared sign-in lock forever, and then every other tab waits on it and never loads data.
+     So: wait at most 2.5 s for that lock, and give every request 20 s before it fails. */
+  function authLock(name, acquireTimeout, fn) {
+    if (!(navigator.locks && window.AbortController)) return fn();
+    var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, 2500);
+    return navigator.locks.request(name, { mode: 'exclusive', signal: ac.signal }, function () { clearTimeout(t); return fn(); })
+      .catch(function (e) { if (e && e.name === 'AbortError') { console.warn('[SAK] sign-in lock busy; continuing without it'); return fn(); } throw e; });
+  }
+  function timedFetch(url, opts) {
+    if (!window.AbortController || String(url).indexOf('/realtime/') >= 0) return fetch(url, opts);
+    var ac = new AbortController(), t = setTimeout(function () { ac.abort(); }, 20000);
+    if (opts && opts.signal) opts.signal.addEventListener('abort', function () { ac.abort(); });
+    return fetch(url, Object.assign({}, opts, { signal: ac.signal })).finally(function () { clearTimeout(t); });
+  }
+  var sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, lock: authLock, storageKey: 'sb-pvocvybvosczqlxpmbza-auth-token' }, global: { fetch: timedFetch } });
   window.__sb = sb;
 
   function en() { try { return localStorage.getItem('sak-lang') === 'en' || document.documentElement.lang === 'en'; } catch (e) { return document.documentElement.lang === 'en'; } }
@@ -420,14 +438,26 @@ table.mini th { font-size: 11px; }
   function put(row) { cache[key(row.collection, row.id)] = row.data; }
   var subscribedOnce = false, lastSync = 0;
   function stable(v) { return v && typeof v === 'object' ? (Array.isArray(v) ? '[' + v.map(stable).join(',') + ']' : '{' + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ':' + stable(v[k]); }).join(',') + '}') : JSON.stringify(v); }
+  /* Read every record, 1,000 at a time (the server returns at most 1,000 rows per request),
+     so the system never silently drops records as the data grows. */
+  function fetchAll() {
+    var out = [];
+    function page(from) {
+      return sb.from('docs').select('collection,id,data').order('collection').order('id').range(from, from + 999).then(function (r) {
+        if (r.error) throw r.error;
+        out = out.concat(r.data || []);
+        return r.data && r.data.length === 1000 ? page(from + 1000) : out;
+      });
+    }
+    return page(0);
+  }
   function resync() {
     if (!loadP) return;
     lastSync = Date.now();
-    sb.from('docs').select('collection,id,data').range(0, 4999).then(function (r) {
-      if (r.error || !r.data) return;
-      var next = {}; r.data.forEach(function (row) { next[key(row.collection, row.id)] = row.data; });
+    fetchAll().then(function (rows) {
+      var next = {}; rows.forEach(function (row) { next[key(row.collection, row.id)] = row.data; });
       if (stable(next) !== stable(cache)) { cache = next; fire(); }
-    });
+    }).catch(function () { /* offline: keep what we have */ });
   }
   // when the page comes back into view, and every 5 minutes, make sure the data is current
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && Date.now() - lastSync > 20000) { resync(); checkVersion(); } });
@@ -451,9 +481,8 @@ table.mini th { font-size: 11px; }
 
   function load() {
     if (loadP) return loadP;
-    loadP = sb.from('docs').select('collection,id,data').range(0, 4999).then(function (r) {
-      if (r.error) throw r.error;
-      cache = {}; r.data.forEach(put);
+    loadP = fetchAll().then(function (rows) {
+      cache = {}; rows.forEach(put);
       sb.channel('sak-docs').on('postgres_changes', { event: '*', schema: 'public', table: 'docs' }, function (p) {
         if (p.eventType === 'DELETE') { if (p.old && p.old.collection) delete cache[key(p.old.collection, p.old.id)]; }
         else if (p.new) put(p.new);
@@ -462,7 +491,7 @@ table.mini th { font-size: 11px; }
         // after a dropped connection (sleep, network change) fetch everything again so nothing is missed
         if (status === 'SUBSCRIBED' && subscribedOnce) resync(); if (status === 'SUBSCRIBED') subscribedOnce = true;
       });
-    });
+    }, function (e) { loadP = null; throw e; });
     return loadP;
   }
   function snap(path) { var id = path.split('/').pop(); var has = Object.prototype.hasOwnProperty.call(cache, path); return { id: id, exists: has, data: function () { return clone(cache[path]); }, metadata: { fromCache: false, hasPendingWrites: false } }; }
@@ -595,6 +624,7 @@ table.mini th { font-size: 11px; }
     if (entered) return; entered = true;
     session = s;
     sb.from('app_users').select('email,is_owner,name').eq('email', s.user.email.toLowerCase()).maybeSingle().then(function (r) {
+      if (r.error && !r.data) { entered = false; session = null; screen(T('تعذّر الاتصال بالخادم. تحقق من الإنترنت ثم سجّل الدخول من جديد.', 'Could not reach the server. Check your internet connection, then sign in again.')); return; }
       if (!r.data) { entered = false; session = null; sb.auth.signOut(); mode = 'in'; screen(T('هذا الحساب لم يعد مسموحاً له بالدخول.', 'This account no longer has access.')); return; }
       me = r.data;
       var el = document.getElementById('sak-login'); if (el) el.remove();
@@ -700,9 +730,23 @@ table.mini th { font-size: 11px; }
   }).observe(document.documentElement, { childList: true, subtree: true });
 
   /* ---------- start ---------- */
-  sb.auth.getSession().then(function (r) {
-    if (r.data && r.data.session) enter(r.data.session); else screen();
-  });
+  var started = false;
+  function start() {
+    var settled = false;
+    var guard = setTimeout(function () {
+      if (settled || entered) return;
+      started = false;
+      screen(T('تعذّر الاتصال بالخادم. تحقق من الإنترنت ثم سجّل الدخول من جديد.', 'Could not reach the server. Check your internet connection, then sign in again.'));
+    }, 15000);
+    sb.auth.getSession().then(function (r) {
+      settled = true; clearTimeout(guard);
+      if (r.data && r.data.session) enter(r.data.session); else if (!document.getElementById('sak-login')) screen();
+    }, function () {
+      settled = true; clearTimeout(guard);
+      screen(T('تعذّر الاتصال بالخادم. تحقق من الإنترنت ثم سجّل الدخول من جديد.', 'Could not reach the server. Check your internet connection, then sign in again.'));
+    });
+  }
+  start();
   sb.auth.onAuthStateChange(function (ev, s) { if (ev === 'SIGNED_IN' && s) setTimeout(function () { enter(s); }, 0); });
 })();
 </script>
