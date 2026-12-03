@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261203065021">
+<meta name="sak-build" content="20261203080204">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2420,9 +2420,10 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     var m = S.imp; if (!m) return '';
     if (m.error) return '<div class="note bad" style="margin-top:12px">' + esc(m.error) + '</div>';
     if (m.loading) return '<p class="muted">جارٍ قراءة الملف…</p>';
-    var h = '<div class="note" style="margin-top:12px">تمت قراءة <b class="num">' + m.fileRows + '</b> صف من «' + esc(m.name) + '». أصناف مطابقة: <b class="num">' + m.matched.length + '</b> · سيتغيّر مخزون <b class="num">' + m.changes.length + '</b> صنف' + (m.missing.length ? ' · غير موجودة في الملف: <span class="num">' + (m.missing.length > 12 ? m.missing.length : esc(m.missing.join(L('، ', ', ')))) + '</span>' : '') + '</div>';
+    var h = '<div class="note" style="margin-top:12px">تمت قراءة <b class="num">' + m.fileRows + '</b> صف من «' + esc(m.name) + '». أصناف مطابقة: <b class="num">' + m.matched.length + '</b> · سيتغيّر مخزون <b class="num">' + m.changes.length + '</b> صنف' + (m.missing.length ? ' · غير موجودة في الملف: <span class="num">' + (m.missing.length > 12 ? m.missing.length : esc(m.missing.join(L('، ', ', ')))) + '</span>' + L(' (يصبح مخزونها صفراً وتُعلَّم بعلامة !)', ' (their stock becomes 0 and they are marked !)') : '') + '</div>' +
+      (m.missing.length > Math.max(5, S.skus.length * 0.25) ? '<p class="note warn" style="margin-top:8px">' + L('عدد كبير من الأكواد غير موجود في هذا الملف (' + m.missing.length + ' من ' + S.skus.length + '). تأكد أنه ملف المخزون الكامل لكل الفروع قبل الحفظ، وإلا سيصبح مخزون هذه الأصناف صفراً.', 'Many codes are not in this file (' + m.missing.length + ' of ' + S.skus.length + '). Make sure it is the full stock file for all branches before saving, or these items will be set to 0.') + '</p>' : '');
     h += '<div class="grid wide"><label class="field"><span>تاريخ المخزون الجديد</span><input type="date" id="imp-date" data-imp="date" value="' + esc(m.date) + '"></label></div>';
-    if (m.changes.length) h += '<div class="scroll" style="max-height:260px;overflow-y:auto;margin-top:10px"><table><thead><tr><th>الكود</th><th>الصنف</th><th class="n">المخزون الحالي</th><th class="n">الجديد</th><th class="n">الفرق</th></tr></thead><tbody>' + m.changes.map(function (c) { return '<tr><td class="num">' + esc(c.code) + '</td><td><div class="item-name">' + esc(c.name) + '</div></td><td class="n">' + f1(c.old) + '</td><td class="n">' + f1(c.neu) + '</td><td class="n">' + (c.neu - c.old > 0 ? '+' : '') + f1(c.neu - c.old) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    if (m.changes.length) h += '<div class="scroll" style="max-height:260px;overflow-y:auto;margin-top:10px"><table><thead><tr><th>الكود</th><th>الصنف</th><th class="n">المخزون الحالي</th><th class="n">الجديد</th><th class="n">الفرق</th></tr></thead><tbody>' + m.changes.map(function (c) { return '<tr><td class="num">' + esc(c.code) + (c.gone ? ' <span class="tag warn">' + L('غير موجود في الملف', 'not in file') + '</span>' : '') + '</td><td><div class="item-name">' + esc(c.name) + '</div></td><td class="n">' + f1(c.old) + '</td><td class="n">' + f1(c.neu) + '</td><td class="n">' + (c.neu - c.old > 0 ? '+' : '') + f1(c.neu - c.old) + '</td></tr>'; }).join('') + '</tbody></table></div>';
     h += '<p style="margin:12px 0 0" class="actions"><button class="btn primary" data-act="apply-import"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? 'جارٍ التحديث… ' + (m.done || 0) + '/' + m.matched.length : 'اعتماد المخزون الجديد') + '</button><button class="btn" data-act="cancel-import">إلغاء</button></p>';
     return h;
   }
@@ -2849,7 +2850,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       });
       var matched = [], missing = [], changes = [];
       S.skus.forEach(function (k) {
-        var a3 = agg[k.code]; if (!a3) { missing.push(k.code); return; }
+        var a3 = agg[k.code]; if (!a3) { missing.push(k.code); var o0 = N(k.ruh) + N(k.jed) + N(k.dam); if (o0 !== 0 || !k.stockMissing) changes.push({ code: k.code, name: k.name, old: o0, neu: 0, gone: true }); return; }
         var div = N(k.stockDiv) || N(k.pcs) || 1;
         var nv = { code: k.code, ruh: a3.ruh / div, jed: a3.jed / div, dam: a3.dam / div };
         matched.push(nv);
@@ -2938,12 +2939,12 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     var m = S.imp; if (!m || S.busy) return;
     S.busy = true; render();
     var changed = {}; m.changes.forEach(function (c) { changed[c.code] = 1; });
-    var todo = m.matched.filter(function (x) { return changed[x.code]; });
+    var todo = m.matched.filter(function (x) { return changed[x.code]; }).concat(m.changes.filter(function (c) { return c.gone; }).map(function (c) { return { code: c.code, ruh: 0, jed: 0, dam: 0, gone: true }; }));
     var i = 0;
     function next() {
       if (i >= todo.length) return Promise.resolve();
       var x = todo[i++];
-      return write(function () { return S.db.doc('skus/' + x.code).update({ ruh: x.ruh, jed: x.jed, dam: x.dam, stockMissing: false }); }).then(function () { m.done = i; if (i % 10 === 0) render(); return sleep(40); }).then(next);
+      return write(function () { return S.db.doc('skus/' + x.code).update({ ruh: x.ruh, jed: x.jed, dam: x.dam, stockMissing: !!x.gone }); }).then(function () { m.done = i; if (i % 10 === 0) render(); return sleep(40); }).then(next);
     }
     next().then(function () { return write(function () { return S.db.doc('config/settings').set(Object.assign({}, S.settings, { date: m.date || S.settings.date, stockUpdatedAt: new Date().toISOString(), stockFile: m.name || '' })); }); })
       .then(function () { S.busy = false; S.imp = null; S.draftSettings = null; toast(L('تم تحديث مخزون ' + todo.length + ' صنف', 'Stock updated for ' + todo.length + ' SKUs')); render(); })
