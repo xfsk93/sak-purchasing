@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261203133026">
+<meta name="sak-build" content="20261203133526">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1550,7 +1550,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       h += '<div class="filters"><div class="field" style="flex:0 1 220px"><select data-trs="route"><option value="*">' + L('كل المسارات', 'All routes') + '</option>' + rk.map(function (k) { return '<option value="' + k + '"' + (st.route === k ? ' selected' : '') + '>' + brName(routes[k].from) + L(' ← ', ' → ') + brName(routes[k].to) + '</option>'; }).join('') + '</select></div>' +
         '<div class="field" style="flex:0 1 190px"><select data-trs="sup"><option value="*">' + L('كل الموردين', 'All suppliers') + '</option>' + Object.keys(sups).sort().map(function (x) { return '<option' + (st.sup === x ? ' selected' : '') + ' value="' + esc(x) + '">' + esc(x || L('(بدون مورد)', '(no supplier)')) + '</option>'; }).join('') + '</select></div></div>';
       h += '<div class="card"><div class="scroll"><table><thead><tr><th>' + L('من', 'From') + '</th><th>' + L('إلى', 'To') + '</th><th>' + L('الكود', 'Code') + '</th><th>' + L('الصنف', 'Item') + '</th><th>' + L('المورد', 'Supplier') + '</th><th class="n">' + L('طبليات', 'Pallets') + '</th><th class="n">CTN</th><th class="n">' + L('كرتون/طبلية', 'CTN / pallet') + '</th><th class="n">' + L('تغطية المرسل قبل → بعد', 'Sender cover before → after') + '</th><th class="n">' + L('تغطية المستلم قبل → بعد', 'Receiver cover before → after') + '</th></tr></thead><tbody>' +
-        rows.map(function (m) { return '<tr><td>' + brName(m.from) + '</td><td><b>' + brName(m.to) + '</b></td><td class="num"><a href="#items" data-act="open-sku" data-v="' + esc(m.code) + '">' + esc(m.code) + '</a></td><td><div class="item-name" title="' + esc(m.name) + '">' + esc(m.name) + '</div></td><td>' + esc(m.sup) + '</td><td class="n"><b>' + (m.pal !== null ? f0(m.pal) : '<span class="tag warn">' + L('بدون TI/HI', 'no TI/HI') + '</span>') + '</b></td><td class="n">' + f0(m.ctn) + '</td><td class="n">' + (m.perPal ? f0(m.perPal) : '') + '</td><td class="n num">' + cvf(m.fromBefore) + ' → ' + cvf(m.fromAfter) + '</td><td class="n num"><span class="' + (m.toBefore !== null && m.toBefore < 1 ? 'tag bad' : '') + '">' + cvf(m.toBefore) + '</span> → ' + cvf(m.toAfter) + '</td></tr>'; }).join('') +
+        rows.map(function (m) { return '<tr><td>' + brName(m.from) + '</td><td><b>' + brName(m.to) + '</b></td><td class="num">' + (canSee('plan') ? '<a href="#items" data-act="open-sku" data-v="' + esc(m.code) + '">' + esc(m.code) + '</a>' : esc(m.code)) + '</td><td><div class="item-name" title="' + esc(m.name) + '">' + esc(m.name) + '</div></td><td>' + esc(m.sup) + '</td><td class="n"><b>' + (m.pal !== null ? f0(m.pal) : '<span class="tag warn">' + L('بدون TI/HI', 'no TI/HI') + '</span>') + '</b></td><td class="n">' + f0(m.ctn) + '</td><td class="n">' + (m.perPal ? f0(m.perPal) : '') + '</td><td class="n num">' + cvf(m.fromBefore) + ' → ' + cvf(m.fromAfter) + '</td><td class="n num"><span class="' + (m.toBefore !== null && m.toBefore < 1 ? 'tag bad' : '') + '">' + cvf(m.toBefore) + '</span> → ' + cvf(m.toAfter) + '</td></tr>'; }).join('') +
         '</tbody><tfoot><tr><td colspan="5">' + L('الإجمالي', 'Total') + '</td><td class="n"><b>' + f0(rows.reduce(function (a, m) { return a + (m.pal || 0); }, 0)) + '</b></td><td class="n">' + f0(rows.reduce(function (a, m) { return a + m.ctn; }, 0)) + '</td><td colspan="3"></td></tr></tfoot></table></div></div>';
     }
     return h;
@@ -1698,7 +1698,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     $('#crumb').textContent = cur ? L(cur[1], cur[2]) : '';
     $('#stockdate').innerHTML = L('تاريخ المخزون ', 'Stock date ') + '<b class="num">' + esc(S.settings.date || '') + '</b>';
     $('#newpo').textContent = L('+ أمر شراء', '+ New PO'); $('#newpo').hidden = !S.canWrite;
-    $('#gsearch').placeholder = L('بحث', 'Search');
+    $('#gsearch').placeholder = L('بحث', 'Search'); $('#gsearch').parentNode.hidden = S.roleKnown && !canSee('plan');
     $('#nav').setAttribute('aria-label', L('أقسام النظام', 'Sections'));
   }
   function stockBar() {
@@ -2554,6 +2554,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
 
   /* ---------- SKU drawer ---------- */
   function openSku(code) {
+    if (!canSee('plan')) return; // operations: no item card (it shows plan, inbound and order data)
     var k = S.skus.filter(function (x) { return x.code === code; })[0];
     S.drawer = { isNew: !k, d: k ? clone(k) : { code: '', brand: '', group: '', name: '', packing: '', pcs: null, moq: null, lt: null, avg: null, cap20: null, cap40: null, ruh: 0, jed: 0, dam: 0, stockDiv: null, dutyPct: null, override: null, approved: null, note: '', ord: Date.now() } };
     renderDrawer();
