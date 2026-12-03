@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261203130319">
+<meta name="sak-build" content="20261203131844">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1644,6 +1644,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
 
   function render() {
     var a = document.activeElement, keep = a && a.id && $('#view').contains(a) ? { id: a.id, s: a.selectionStart, e: a.selectionEnd } : null;
+    if (S.roleKnown && !canSee(S.view)) { S.view = homeView(); S.editor = null; S.drawer = null; try { history.replaceState(null, '', '#' + S.view); } catch (e) { /* hash stays */ } }
     renderRail();
     var html;
     if (S.nodb) html = '<div class="note bad">تعذّر الوصول إلى قاعدة البيانات في هذا العرض. افتح الصفحة من حسابك في Claude وأنت مسجّل الدخول.</div>';
@@ -1676,7 +1677,8 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     var counts = { plan: need || '', orders: (pend + late) || '' }, by = {};
     NAV.forEach(function (v) { by[v[0]] = v; });
     $('#nav').innerHTML = GROUPS.map(function (g) {
-      return '<div class="grp">' + L(g[0][0], g[0][1]) + '</div>' + g[1].map(function (id) {
+      var ids = g[1].filter(function (id) { return !S.roleKnown || canSee(id); }); if (!ids.length) return '';
+      return '<div class="grp">' + L(g[0][0], g[0][1]) + '</div>' + ids.map(function (id) {
         var v = by[id], c = counts[id];
         return '<a href="#' + id + '"' + (S.view === id ? ' aria-current="page"' : '') + '><svg viewBox="0 0 20 20" aria-hidden="true">' + ICON[id] + '</svg><span>' + L(v[1], v[2]) + '</span>' + (c ? '<span class="count num">' + c + '</span>' : '') + '</a>';
       }).join('');
@@ -1727,7 +1729,11 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   VIEW.stock = function () { return stockView(); };
   VIEW.packaging = function () { return pkView(); };
   VIEW.transfers = function () { return trView(); };
-  function roleName(r) { return r === 'admin' ? L('أدمن', 'Admin') : r === 'manager' ? L('مدير مشتريات', 'Purchasing manager') : L('عرض فقط', 'View only'); }
+  function roleName(r) { return r === 'admin' ? L('أدمن', 'Admin') : r === 'manager' ? L('مدير مشتريات', 'Purchasing manager') : r === 'operations' ? L('العمليات', 'Operations') : L('عرض فقط', 'View only'); }
+  /* Pages per role (owner 2026-12-03). Operations: transfers, sales, stock only, view only. Manager: all but transfers and packaging. */
+  var ROLE_VIEWS = { operations: ['transfers', 'sales', 'stock'], manager: ['home', 'plan', 'orders', 'suppliers', 'payments', 'unit-costs', 'sales', 'stock', 'setup'] };
+  function canSee(v) { var a = ROLE_VIEWS[S.role]; return !a || a.indexOf(v) >= 0; }
+  function homeView() { var a = ROLE_VIEWS[S.role]; return a && a.indexOf('home') < 0 ? a[0] : 'home'; }
   function applyRole() {
     S.role = S.isOwner ? 'admin' : !S.user ? 'admin' : (S.uid && S.roles[S.uid]) || 'none';
     S.isAdmin = S.role === 'admin';
@@ -1751,23 +1757,23 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   }
   VIEW.users = function () {
     var h = '<div class="head"><div><h1>' + L('المستخدمون والأدوار', 'Users & roles') + '</h1><p>' + L('دورك الحالي: ', 'Your current role: ') + '<b>' + roleName(S.role) + (S.isOwner ? L(' (مالك النظام)', ' (system owner)') : '') + '</b></p></div></div>';
-    h += '<div class="card"><header><h2>' + L('ماذا يستطيع كل دور', 'What each role can do') + '</h2></header><div class="scroll"><table><thead><tr><th>' + L('الصلاحية', 'Permission') + '</th><th>' + L('أدمن', 'Admin') + '</th><th>' + L('مدير مشتريات', 'Purchasing manager') + '</th><th>' + L('عرض فقط', 'View only') + '</th></tr></thead><tbody>' +
-      [[L('عرض كل الصفحات والتقارير', 'View all pages and reports'), 1, 1, 1], [L('إنشاء أوامر الشراء وتعديلها', 'Create and edit purchase orders'), 1, 1, 0], [L('الاستلام، الدفعات، تتبع الشحنات', 'Receiving, payments, shipment tracking'), 1, 1, 0], [L('بيانات الأصناف والموردين ورفع ملفات دفترة', 'Item and supplier data, Daftra uploads'), 1, 1, 0],
-        [L('اعتماد أوامر الشراء', 'Approve purchase orders'), 1, S.settings.approver === 'manager' ? 1 : 0, 0], [L('حذف الأوامر والأصناف', 'Delete POs and items'), 1, 0, 0], [L('تغيير القواعد والإعدادات', 'Change rules and settings'), 1, 0, 0], [L('تحديد أدوار المستخدمين', 'Assign user roles'), 2, 0, 0]]
-        .map(function (r) { return '<tr><td>' + r[0] + '</td>' + [1, 2, 3].map(function (i) { return '<td>' + (r[i] === 2 ? L('المالك فقط', 'Owner only') : r[i] ? '<span class="tag good">' + L('نعم', 'Yes') + '</span>' : '—') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div></div>';
+    h += '<div class="card"><header><h2>' + L('ماذا يستطيع كل دور', 'What each role can do') + '</h2></header><div class="scroll"><table><thead><tr><th>' + L('الصلاحية', 'Permission') + '</th><th>' + L('أدمن', 'Admin') + '</th><th>' + L('مدير مشتريات', 'Purchasing manager') + '</th><th>' + L('العمليات', 'Operations') + '</th><th>' + L('عرض فقط', 'View only') + '</th></tr></thead><tbody>' +
+      [[L('عرض كل الصفحات والتقارير', 'View all pages and reports'), 1, 0, 0, 1], [L('ماذا نشتري، أوامر الشراء، الموردون، المدفوعات، التكلفة', 'What to buy, POs, suppliers, payments, costs'), 1, 1, 0, 1], [L('توزيع المخزون، التغليف والطبليات', 'Stock transfers, packaging & pallets'), 1, 0, 3, 1], [L('المبيعات والمخزون', 'Sales and stock'), 1, 1, 1, 1], [L('إنشاء أوامر الشراء وتعديلها', 'Create and edit purchase orders'), 1, 1,0, 0], [L('الاستلام، الدفعات، تتبع الشحنات', 'Receiving, payments, shipment tracking'), 1, 1,0, 0], [L('بيانات الأصناف والموردين ورفع ملفات دفترة', 'Item and supplier data, Daftra uploads'), 1, 1,0, 0],
+        [L('اعتماد أوامر الشراء', 'Approve purchase orders'), 1, S.settings.approver === 'manager' ? 1 : 0,0, 0], [L('حذف الأوامر والأصناف', 'Delete POs and items'), 1, 0,0, 0], [L('تغيير القواعد والإعدادات', 'Change rules and settings'), 1, 0,0, 0], [L('تحديد أدوار المستخدمين', 'Assign user roles'), 2, 0,0, 0]]
+        .map(function (r) { return '<tr><td>' + r[0] + '</td>' + [1, 2, 3, 4].map(function (i) { return '<td>' + (r[i] === 2 ? L('المالك فقط', 'Owner only') : r[i] === 3 ? L('توزيع المخزون فقط', 'Transfers only') : r[i] ? '<span class="tag good">' + L('نعم', 'Yes') + '</span>' : '—') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div></div>';
     h += '<div class="card"><header><h2>' + L('المستخدمون', 'Users') + '</h2></header>';
     var list = S.members.slice().sort(function (a, b) { return String(b.lastSeen || '').localeCompare(String(a.lastSeen || '')); });
     if (!list.length) h += '<div class="empty">' + L('لم يفتح النظام أحد غيرك بعد.', 'Nobody has opened the system yet.') + '</div>';
     else h += '<div class="scroll"><table><thead><tr><th>' + L('المستخدم', 'User') + '</th><th>' + L('البريد', 'Email') + '</th><th>' + L('آخر دخول', 'Last seen') + '</th><th>' + L('الدور', 'Role') + '</th></tr></thead><tbody>' + list.map(function (m) {
       var pr = S.profiles[m.id] || {}, me = m.id === S.uid, cur = S.roles[m.id] || 'none';
       return '<tr><td><b>' + esc(pr.name || L('مستخدم', 'User')) + '</b>' + (me ? ' <span class="tag">' + L('أنت', 'you') + '</span>' : '') + '</td><td class="ltr">' + esc(pr.email || '—') + '</td><td class="num">' + esc(m.lastSeen || '—') + '</td><td>' +
-        (me && S.isOwner ? roleName('admin') + L(' (المالك)', ' (owner)') : S.isOwner ? '<select id="role-' + esc(m.id) + '" data-role="' + esc(m.id) + '">' + ['none', 'manager', 'admin'].map(function (r) { return '<option value="' + r + '"' + (cur === r ? ' selected' : '') + '>' + roleName(r) + '</option>'; }).join('') + '</select>' : roleName(cur)) + '</td></tr>';
+        (me && S.isOwner ? roleName('admin') + L(' (المالك)', ' (owner)') : S.isOwner ? '<select id="role-' + esc(m.id) + '" data-role="' + esc(m.id) + '">' + ['none', 'operations', 'manager', 'admin'].map(function (r) { return '<option value="' + r + '"' + (cur === r ? ' selected' : '') + '>' + roleName(r) + '</option>'; }).join('') + '</select>' : roleName(cur)) + '</td></tr>';
     }).join('') + '</tbody></table></div>';
     if (S.user && S.user.access) { h += '</div><div class="card"><header><h2>' + L('المسموح لهم بالدخول', 'Who can sign in') + '</h2></header><div class="body" id="sak-access"></div></div>'; return h; }
     h += '</div><div class="card"><header><h2>' + L('إضافة مستخدم جديد', 'Add a new user') + '</h2></header><div class="body"><ol class="plain">' +
       ['<li>' + L('من زر المشاركة أعلى صفحة Claude، ادعُ الشخص ببريده وامنحه صلاحية «محرِّر» ليستطيع الحفظ.', 'From the Share button at the top of the Claude page, invite the person by email and give them Editor access so they can save.') + '</li>',
         '<li>' + L('يدخل بحسابه في Claude ويفتح الرابط مرة واحدة، فيظهر اسمه في الجدول أعلاه.', 'They sign in with their own Claude account and open the link once; their name then appears in the table above.') + '</li>',
-        '<li>' + L('اختر دوره: أدمن أو مدير مشتريات. حتى ذلك الحين يكون عرضه فقط.', 'Choose their role: Admin or Purchasing manager. Until then they are view only.') + '</li>'].join('') + '</ol></div></div>';
+        '<li>' + L('اختر دوره: أدمن أو مدير مشتريات أو العمليات. حتى ذلك الحين يكون عرضه فقط.', 'Choose their role: Admin, Purchasing manager or Operations. Until then they are view only.') + '</li>'].join('') + '</ol></div></div>';
     return h;
   };
   function themePref() { var t = document.documentElement.getAttribute('data-theme'); return t === 'light' || t === 'dark' ? t : 'auto'; }
@@ -2900,8 +2906,8 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     function hit() { for (var i = 0; i < arguments.length; i++) if (String(arguments[i] || '').toLowerCase().indexOf(q) >= 0) return true; return false; }
     var h = '';
     D.plan.rows.filter(function (r) { return hit(r.code, r.sku.name); }).slice(0, 6).forEach(function (r) { h += '<button data-act="open-sku" data-v="' + esc(r.code) + '"><small>' + L('صنف', 'SKU') + '</small><b class="num">' + esc(r.code) + '</b> <span class="ltr">' + esc(r.sku.name) + '</span></button>'; });
-    S.shipments.filter(function (x) { return hit(x.no, x.supplier, x.bl, x.vessel); }).slice(0, 5).forEach(function (x) { h += '<button data-act="edit-ship" data-v="' + esc(x.id) + '"><small>' + L('أمر شراء', 'PO') + '</small><b class="num">' + esc(x.no || '') + '</b> ' + esc(x.supplier) + ' · ' + SHIP_ST[stOf(x)] + '</button>'; });
-    supNames().filter(function (n) { return hit(n); }).slice(0, 4).forEach(function (n) { h += '<button data-act="open-sup" data-v="' + esc(n) + '"><small>' + L('مورد', 'Supplier') + '</small><b>' + esc(n) + '</b></button>'; });
+    if (canSee('orders')) S.shipments.filter(function (x) { return hit(x.no, x.supplier, x.bl, x.vessel); }).slice(0, 5).forEach(function (x) { h += '<button data-act="edit-ship" data-v="' + esc(x.id) + '"><small>' + L('أمر شراء', 'PO') + '</small><b class="num">' + esc(x.no || '') + '</b> ' + esc(x.supplier) + ' · ' + SHIP_ST[stOf(x)] + '</button>'; });
+    if (canSee('suppliers')) supNames().filter(function (n) { return hit(n); }).slice(0, 4).forEach(function (n) { h += '<button data-act="open-sup" data-v="' + esc(n) + '"><small>' + L('مورد', 'Supplier') + '</small><b>' + esc(n) + '</b></button>'; });
     g.innerHTML = h || '<div class="col-empty">' + L('لا نتائج', 'No results') + '</div>'; g.hidden = false;
   }
   document.addEventListener('click', function (ev) {
