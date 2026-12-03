@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261203125003">
+<meta name="sak-build" content="20261203125244">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1500,21 +1500,21 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   /* Stock transfers: balance each item's stock across branches by branch sales, in whole pallets. */
   var BRS = [['ruh', 'الرياض', 'Riyadh'], ['jed', 'جدة', 'Jeddah'], ['dam', 'الدمام', 'Dammam']];
   function brName(b) { var x = BRS.filter(function (y) { return y[0] === b; })[0]; return x ? L(x[1], x[2]) : b; }
-  function trState() { return S.tr || (S.tr = { trig: 1.5, keep: 1, route: '*', sup: '*' }); }
+  function trState() { return S.tr || (S.tr = { trig: 1.5, keep: 1, fill: 3, route: '*', sup: '*' }); }
   function trMonths() { var ok = {}; (S.settings.salesMonthsBr || []).forEach(function (m) { ok[m] = 1; }); return monthsBack(S.settings.date, 6).filter(function (m) { return ok[m]; }).sort().slice(-3); }
   function trPlan() {
-    var st = trState(), ms = trMonths(), trig = Math.max(0, N(st.trig)), keep = Math.max(0, N(st.keep)), moves = [], noPal = 0;
+    var st = trState(), ms = trMonths(), trig = Math.max(0, N(st.trig)), keep = Math.max(0, N(st.keep)), fill = Math.max(0, N(st.fill)), moves = [], noPal = 0;
     if (!ms.length) return { ms: ms, moves: moves, noPal: 0 };
     D.plan.rows.forEach(function (r) {
       var k = r.sku, sb = k.salesBr || {}, pal = palOf(k), avg = {}, stk = {}, A = 0, T = 0;
       BRS.forEach(function (b) { var t = 0; ms.forEach(function (m) { t += Math.max(0, N((sb[b[0]] || {})[m])); }); avg[b[0]] = t / ms.length; stk[b[0]] = Math.max(0, N(k[b[0]])); A += avg[b[0]]; T += stk[b[0]]; });
       if (!(A > 0) || !(T > 0)) return;
-      var C = T / A, cov = function (b) { return avg[b] > 0 ? stk[b] / avg[b] : null; };
-      var rec = BRS.map(function (b) { return b[0]; }).filter(function (b) { return avg[b] > 0 && stk[b] / avg[b] < trig && C * avg[b] > stk[b]; }).sort(function (a, b) { return stk[a] / avg[a] - stk[b] / avg[b]; });
+      var C = T / A, G = fill > 0 ? Math.min(C, fill) : C, cov = function (b) { return avg[b] > 0 ? stk[b] / avg[b] : null; };
+      var rec = BRS.map(function (b) { return b[0]; }).filter(function (b) { return avg[b] > 0 && stk[b] / avg[b] < trig && G * avg[b] > stk[b]; }).sort(function (a, b) { return stk[a] / avg[a] - stk[b] / avg[b]; });
       if (!rec.length) return;
       var spare = {}; BRS.forEach(function (b) { spare[b[0]] = Math.max(0, stk[b[0]] - Math.max(C, keep) * avg[b[0]]); });
       rec.forEach(function (to) {
-        var need = C * avg[to] - stk[to];
+        var need = G * avg[to] - stk[to];
         BRS.map(function (b) { return b[0]; }).filter(function (b) { return b !== to && spare[b] > 0; }).sort(function (a, b) { return spare[b] - spare[a]; }).forEach(function (from) {
           if (need <= 0) return;
           var q = Math.min(need, spare[from]);
@@ -1535,16 +1535,17 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       '<div class="actions"><button class="btn" data-act="export-tr"' + (P.moves.length ? '' : ' disabled') + '>' + L('تصدير Excel', 'Export Excel') + '</button></div></div>';
     h += '<div class="card"><div class="body"><div class="grid">' +
       '<label class="field"><span>' + L('انقل للفرع إذا كانت تغطيته أقل من (شهر)', 'Send to a branch when its cover is below (months)') + '</span><input type="number" min="0" step="0.5" data-trs="trig" value="' + esc(st.trig) + '"></label>' +
+      '<label class="field"><span>' + L('عبّئ الفرع المستلم حتى (شهر)', 'Fill the receiving branch up to (months)') + '</span><input type="number" min="0" step="0.5" data-trs="fill" value="' + esc(st.fill) + '"></label>' +
       '<label class="field"><span>' + L('اترك في الفرع المرسل على الأقل (شهر)', 'Keep at least this cover in the sending branch (months)') + '</span><input type="number" min="0" step="0.5" data-trs="keep" value="' + esc(st.keep) + '"></label>' +
       '</div><p class="muted small" style="margin:10px 0 0">' + (P.ms.length ? L('مبيعات الفروع: متوسط ', 'Branch sales: average of ') + '<span class="num">' + P.ms.join('، ') + '</span>. ' : L('لا توجد مبيعات للفروع بعد؛ ارفع تقرير المبيعات.', 'No branch sales on record yet; upload the sales report.') + ' ') +
       L('الوارد في الطريق غير محسوب. الأصناف بدون TI/HI تظهر بالكرتون.', 'Inbound on the water is not counted. Items without TI/HI are shown in cartons.') + '</p></div></div>';
     var routes = {}; P.moves.forEach(function (m) { var k = m.from + '>' + m.to; var x = routes[k] = routes[k] || { from: m.from, to: m.to, n: 0, ctn: 0, pal: 0, noPal: 0 }; x.n++; x.ctn += m.ctn; if (m.pal !== null) x.pal += m.pal; else x.noPal++; });
     var rk = Object.keys(routes).sort(function (a, b) { return routes[b].pal - routes[a].pal; });
-    h += '<div class="cards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin:12px 0">' + (rk.length ? rk.map(function (k) { var x = routes[k]; return '<button class="card" style="text-align:start;padding:14px;cursor:pointer' + (st.route === k ? ';outline:2px solid var(--accent)' : '') + '" data-act="tr-route" data-v="' + k + '"><div class="muted small">' + brName(x.from) + ' ← ' + brName(x.to) + '</div><div style="font-size:1.5em;font-weight:700" class="num">' + (x.pal > 0 ? f0(x.pal) + ' ' + L('طبلية', 'pallets') : f0(x.ctn) + ' CTN') + '</div><div class="muted small">' + (x.pal > 0 ? '<span class="num">' + f0(x.ctn) + '</span> CTN · ' : '') + '<span class="num">' + x.n + '</span> ' + L('صنف', 'items') + (x.noPal ? ' · <span class="num">' + x.noPal + '</span> ' + L('بدون بيانات طبلية', 'without pallet data') : '') + '</div></button>'; }).join('') : '<p class="muted">' + L('لا يوجد نقل مقترح بهذه الإعدادات: كل الفروع فوق الحد أو لا يوجد فائض كافٍ لطبلية كاملة.', 'No transfers suggested with these settings: every branch is above the limit, or no branch has enough spare for a full pallet.') + '</p>') + '</div>';
+    h += '<div class="cards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin:12px 0">' + (rk.length ? rk.map(function (k) { var x = routes[k]; return '<button class="card" style="text-align:start;padding:14px;cursor:pointer' + (st.route === k ? ';outline:2px solid var(--accent)' : '') + '" data-act="tr-route" data-v="' + k + '"><div class="muted small">' + brName(x.from) + L(' ← ', ' → ') + brName(x.to) + '</div><div style="font-size:1.5em;font-weight:700" class="num">' + (x.pal > 0 ? f0(x.pal) + ' ' + L('طبلية', 'pallets') : f0(x.ctn) + ' CTN') + '</div><div class="muted small">' + (x.pal > 0 ? '<span class="num">' + f0(x.ctn) + '</span> CTN · ' : '') + '<span class="num">' + x.n + '</span> ' + L('صنف', 'items') + (x.noPal ? ' · <span class="num">' + x.noPal + '</span> ' + L('بدون بيانات طبلية', 'without pallet data') : '') + '</div></button>'; }).join('') : '<p class="muted">' + L('لا يوجد نقل مقترح بهذه الإعدادات: كل الفروع فوق الحد أو لا يوجد فائض كافٍ لطبلية كاملة.', 'No transfers suggested with these settings: every branch is above the limit, or no branch has enough spare for a full pallet.') + '</p>') + '</div>';
     var sups = {}; P.moves.forEach(function (m) { sups[m.sup] = 1; });
     var rows = P.moves.filter(function (m) { return (st.route === '*' || m.from + '>' + m.to === st.route) && (st.sup === '*' || m.sup === st.sup); });
     if (P.moves.length) {
-      h += '<div class="filters"><div class="field" style="flex:0 1 220px"><select data-trs="route"><option value="*">' + L('كل المسارات', 'All routes') + '</option>' + rk.map(function (k) { return '<option value="' + k + '"' + (st.route === k ? ' selected' : '') + '>' + brName(routes[k].from) + ' ← ' + brName(routes[k].to) + '</option>'; }).join('') + '</select></div>' +
+      h += '<div class="filters"><div class="field" style="flex:0 1 220px"><select data-trs="route"><option value="*">' + L('كل المسارات', 'All routes') + '</option>' + rk.map(function (k) { return '<option value="' + k + '"' + (st.route === k ? ' selected' : '') + '>' + brName(routes[k].from) + L(' ← ', ' → ') + brName(routes[k].to) + '</option>'; }).join('') + '</select></div>' +
         '<div class="field" style="flex:0 1 190px"><select data-trs="sup"><option value="*">' + L('كل الموردين', 'All suppliers') + '</option>' + Object.keys(sups).sort().map(function (x) { return '<option' + (st.sup === x ? ' selected' : '') + ' value="' + esc(x) + '">' + esc(x || L('(بدون مورد)', '(no supplier)')) + '</option>'; }).join('') + '</select></div></div>';
       h += '<div class="card"><div class="scroll"><table><thead><tr><th>' + L('من', 'From') + '</th><th>' + L('إلى', 'To') + '</th><th>' + L('الكود', 'Code') + '</th><th>' + L('الصنف', 'Item') + '</th><th>' + L('المورد', 'Supplier') + '</th><th class="n">' + L('طبليات', 'Pallets') + '</th><th class="n">CTN</th><th class="n">' + L('كرتون/طبلية', 'CTN / pallet') + '</th><th class="n">' + L('تغطية المرسل قبل → بعد', 'Sender cover before → after') + '</th><th class="n">' + L('تغطية المستلم قبل → بعد', 'Receiver cover before → after') + '</th></tr></thead><tbody>' +
         rows.map(function (m) { return '<tr><td>' + brName(m.from) + '</td><td><b>' + brName(m.to) + '</b></td><td class="num"><a href="#items" data-act="open-sku" data-v="' + esc(m.code) + '">' + esc(m.code) + '</a></td><td><div class="item-name" title="' + esc(m.name) + '">' + esc(m.name) + '</div></td><td>' + esc(m.sup) + '</td><td class="n"><b>' + (m.pal !== null ? f0(m.pal) : '<span class="tag warn">' + L('بدون TI/HI', 'no TI/HI') + '</span>') + '</b></td><td class="n">' + f0(m.ctn) + '</td><td class="n">' + (m.perPal ? f0(m.perPal) : '') + '</td><td class="n num">' + cvf(m.fromBefore) + ' → ' + cvf(m.fromAfter) + '</td><td class="n num"><span class="' + (m.toBefore !== null && m.toBefore < 1 ? 'tag bad' : '') + '">' + cvf(m.toBefore) + '</span> → ' + cvf(m.toAfter) + '</td></tr>'; }).join('') +
