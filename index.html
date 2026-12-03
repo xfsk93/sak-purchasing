@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261203131844">
+<meta name="sak-build" content="20261203133026">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1461,9 +1461,9 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     return out;
   }
   function pkView() {
-    var st = pkState(), ro = S.canWrite ? '' : ' disabled', n = Object.keys(st.edits).length;
+    var st = pkState(), ro = canPack() ? '' : ' disabled', n = Object.keys(st.edits).length;
     var h = '<div class="head"><div><h1>' + L('التغليف والطبليات', 'Packaging & pallets') + '</h1><p>' + L('الباركود وترتيب الكراتين على الطبلية (TI = كراتين في الطبقة، HI = عدد الطبقات). هذه البيانات أساس نقل المخزون بين الفروع لاحقاً.', 'Barcode and pallet pattern (TI = cartons per layer, HI = layers). This is the groundwork for moving stock between branches later.') + '</p></div>' +
-      (S.canWrite ? '<div class="actions"><button class="btn" data-act="pk-discard"' + (n ? '' : ' disabled') + '>' + L('تراجع', 'Discard') + '</button><button class="btn primary" id="pk-save" data-act="pk-save"' + (n ? '' : ' disabled') + '>' + L('حفظ التغييرات', 'Save changes') + (n ? ' (' + n + ')' : '') + '</button></div>' : '') + '</div>';
+      (canPack() ? '<div class="actions"><button class="btn" data-act="pk-discard"' + (n ? '' : ' disabled') + '>' + L('تراجع', 'Discard') + '</button><button class="btn primary" id="pk-save" data-act="pk-save"' + (n ? '' : ' disabled') + '>' + L('حفظ التغييرات', 'Save changes') + (n ? ' (' + n + ')' : '') + '</button></div>' : '') + '</div>';
     var sups = D.plan.suppliers.map(function (x) { return x.name; });
     h += '<div class="filters"><div class="field" style="flex:1 1 220px"><input type="search" data-pkf="q" placeholder="' + L('ابحث بالكود أو الاسم أو الباركود', 'Search by code, name or barcode') + '" value="' + esc(st.q) + '"></div><div class="field" style="flex:0 1 190px"><select data-pkf="sup"><option value="*">' + L('كل الموردين', 'All suppliers') + '</option>' + sups.map(function (x) { return '<option' + (st.sup === x ? ' selected' : '') + ' value="' + esc(x) + '">' + esc(x || L('(بدون مورد)', '(no supplier)')) + '</option>'; }).join('') + '</select></div>' +
       '<div class="field" style="flex:0 1 210px"><select data-pkf="only"><option value="">' + L('كل الأصناف', 'All items') + '</option><option value="missing"' + (st.only === 'missing' ? ' selected' : '') + '>' + L('بيانات ناقصة', 'Missing data') + '</option><option value="issues"' + (st.only === 'issues' ? ' selected' : '') + '>' + L('بيانات تحتاج مراجعة', 'Needs checking') + '</option></select></div></div>';
@@ -1496,7 +1496,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
           '<td class="n"><b>' + (pal > 0 ? f0(pal) : '') + '</b></td><td class="n">' + (pal > 0 ? f1(stock / pal) : '') + '</td><td>' + iss.map(function (x) { return '<span class="tag warn">' + esc(x) + '</span>'; }).join(' ') + '</td></tr>';
       }).join('') : '<tr><td colspan="9" class="empty">' + L('لا توجد أصناف مطابقة.', 'No matching items.') + '</td></tr>') + '</tbody></table>';
   }
-  function pkRefresh() { var w = $('#pk-wrap'); if (w) { w.innerHTML = pkTable(S.canWrite ? '' : ' disabled'); localize(w); } var n = Object.keys(pkState().edits).length, b = $('#pk-save'); if (b) { b.disabled = !n; b.textContent = L('حفظ التغييرات', 'Save changes') + (n ? ' (' + n + ')' : ''); } var d = $('[data-act="pk-discard"]'); if (d) d.disabled = !n; }
+  function pkRefresh() { var w = $('#pk-wrap'); if (w) { w.innerHTML = pkTable(canPack() ? '' : ' disabled'); localize(w); } var n = Object.keys(pkState().edits).length, b = $('#pk-save'); if (b) { b.disabled = !n; b.textContent = L('حفظ التغييرات', 'Save changes') + (n ? ' (' + n + ')' : ''); } var d = $('[data-act="pk-discard"]'); if (d) d.disabled = !n; }
   /* Stock transfers: balance each item's stock across branches by branch sales, in whole pallets. */
   var BRS = [['ruh', 'الرياض', 'Riyadh'], ['jed', 'جدة', 'Jeddah'], ['dam', 'الدمام', 'Dammam']];
   /* Routes operations actually run (owner 2026-12-03): Jeddah ships only to Riyadh. */
@@ -1649,7 +1649,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     var html;
     if (S.nodb) html = '<div class="note bad">تعذّر الوصول إلى قاعدة البيانات في هذا العرض. افتح الصفحة من حسابك في Claude وأنت مسجّل الدخول.</div>';
     else if (!ready()) html = '<div class="empty">' + (S.slow ? 'لم نتمكن من الوصول إلى البيانات بعد. ما زلنا نحاول…' : 'جارٍ تحميل البيانات…') + '</div>';
-    else html = (window.SAK_TRIAL ? '<div class="note warn">' + L('هذه نسخة تجربة. بياناتها منفصلة تماماً عن النظام الحقيقي، وأي تغيير هنا لا يؤثر عليه.', 'This is a trial copy. Its data is completely separate from the real system; nothing you change here affects it.') + '</div>' : '') + (S.err ? '<div class="note bad">' + esc(S.err) + '</div>' : '') + (!S.canWrite && S.roleKnown ? '<div class="note warn">' + (S.role === 'none' && S.platWrite ? L('لم يُحدَّد دورك بعد، فالعرض فقط. اطلب من مالك النظام تحديد دورك من الإعداد ← المستخدمون.', 'Your role has not been set yet, so this is view only. Ask the system owner to set it under Setup → Users.') : L('صلاحيتك للعرض فقط؛ لا يمكنك حفظ التعديلات.', 'You have view-only access and cannot save changes.')) + '</div>' : '') + VIEW[S.view]();
+    else html = (window.SAK_TRIAL ? '<div class="note warn">' + L('هذه نسخة تجربة. بياناتها منفصلة تماماً عن النظام الحقيقي، وأي تغيير هنا لا يؤثر عليه.', 'This is a trial copy. Its data is completely separate from the real system; nothing you change here affects it.') + '</div>' : '') + (S.err ? '<div class="note bad">' + esc(S.err) + '</div>' : '') + (!S.canWrite && S.roleKnown && !(S.view === 'packaging' && canPack()) ? '<div class="note warn">' + (S.role === 'none' && S.platWrite ? L('لم يُحدَّد دورك بعد، فالعرض فقط. اطلب من مالك النظام تحديد دورك من الإعداد ← المستخدمون.', 'Your role has not been set yet, so this is view only. Ask the system owner to set it under Setup → Users.') : L('صلاحيتك للعرض فقط؛ لا يمكنك حفظ التعديلات.', 'You have view-only access and cannot save changes.')) + '</div>' : '') + VIEW[S.view]();
     $('#view').innerHTML = html;
     if (S.view === 'orders' && S.editor) refreshEditor();
     localize($('#view'));
@@ -1730,8 +1730,10 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   VIEW.packaging = function () { return pkView(); };
   VIEW.transfers = function () { return trView(); };
   function roleName(r) { return r === 'admin' ? L('أدمن', 'Admin') : r === 'manager' ? L('مدير مشتريات', 'Purchasing manager') : r === 'operations' ? L('العمليات', 'Operations') : L('عرض فقط', 'View only'); }
-  /* Pages per role (owner 2026-12-03). Operations: transfers, sales, stock only, view only. Manager: all but transfers and packaging. */
-  var ROLE_VIEWS = { operations: ['transfers', 'sales', 'stock'], manager: ['home', 'plan', 'orders', 'suppliers', 'payments', 'unit-costs', 'sales', 'stock', 'setup'] };
+  /* Pages per role (owner 2026-12-03). Operations: transfers, sales, stock (view only) and packaging (can edit). Manager: all but transfers and packaging. */
+  var ROLE_VIEWS = { operations: ['transfers', 'sales', 'stock', 'packaging'], manager: ['home', 'plan', 'orders', 'suppliers', 'payments', 'unit-costs', 'sales', 'stock', 'setup'] };
+  /* Operations may edit only barcode / TI / HI (Packaging page); the database enforces the same (sak_guard_ops). */
+  function canPack() { return S.canWrite || (S.platWrite && S.role === 'operations'); }
   function canSee(v) { var a = ROLE_VIEWS[S.role]; return !a || a.indexOf(v) >= 0; }
   function homeView() { var a = ROLE_VIEWS[S.role]; return a && a.indexOf('home') < 0 ? a[0] : 'home'; }
   function applyRole() {
@@ -1758,7 +1760,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   VIEW.users = function () {
     var h = '<div class="head"><div><h1>' + L('المستخدمون والأدوار', 'Users & roles') + '</h1><p>' + L('دورك الحالي: ', 'Your current role: ') + '<b>' + roleName(S.role) + (S.isOwner ? L(' (مالك النظام)', ' (system owner)') : '') + '</b></p></div></div>';
     h += '<div class="card"><header><h2>' + L('ماذا يستطيع كل دور', 'What each role can do') + '</h2></header><div class="scroll"><table><thead><tr><th>' + L('الصلاحية', 'Permission') + '</th><th>' + L('أدمن', 'Admin') + '</th><th>' + L('مدير مشتريات', 'Purchasing manager') + '</th><th>' + L('العمليات', 'Operations') + '</th><th>' + L('عرض فقط', 'View only') + '</th></tr></thead><tbody>' +
-      [[L('عرض كل الصفحات والتقارير', 'View all pages and reports'), 1, 0, 0, 1], [L('ماذا نشتري، أوامر الشراء، الموردون، المدفوعات، التكلفة', 'What to buy, POs, suppliers, payments, costs'), 1, 1, 0, 1], [L('توزيع المخزون، التغليف والطبليات', 'Stock transfers, packaging & pallets'), 1, 0, 3, 1], [L('المبيعات والمخزون', 'Sales and stock'), 1, 1, 1, 1], [L('إنشاء أوامر الشراء وتعديلها', 'Create and edit purchase orders'), 1, 1,0, 0], [L('الاستلام، الدفعات، تتبع الشحنات', 'Receiving, payments, shipment tracking'), 1, 1,0, 0], [L('بيانات الأصناف والموردين ورفع ملفات دفترة', 'Item and supplier data, Daftra uploads'), 1, 1,0, 0],
+      [[L('عرض كل الصفحات والتقارير', 'View all pages and reports'), 1, 0, 0, 1], [L('ماذا نشتري، أوامر الشراء، الموردون، المدفوعات، التكلفة', 'What to buy, POs, suppliers, payments, costs'), 1, 1, 0, 1], [L('توزيع المخزون، التغليف والطبليات', 'Stock transfers, packaging & pallets'), 1, 0, 1, 1], [L('تعديل الباركود و TI/HI', 'Edit barcode and TI/HI'), 1, 1, 1, 0], [L('المبيعات والمخزون', 'Sales and stock'), 1, 1, 1, 1], [L('إنشاء أوامر الشراء وتعديلها', 'Create and edit purchase orders'), 1, 1,0, 0], [L('الاستلام، الدفعات، تتبع الشحنات', 'Receiving, payments, shipment tracking'), 1, 1,0, 0], [L('بيانات الأصناف والموردين ورفع ملفات دفترة', 'Item and supplier data, Daftra uploads'), 1, 1,0, 0],
         [L('اعتماد أوامر الشراء', 'Approve purchase orders'), 1, S.settings.approver === 'manager' ? 1 : 0,0, 0], [L('حذف الأوامر والأصناف', 'Delete POs and items'), 1, 0,0, 0], [L('تغيير القواعد والإعدادات', 'Change rules and settings'), 1, 0,0, 0], [L('تحديد أدوار المستخدمين', 'Assign user roles'), 2, 0,0, 0]]
         .map(function (r) { return '<tr><td>' + r[0] + '</td>' + [1, 2, 3, 4].map(function (i) { return '<td>' + (r[i] === 2 ? L('المالك فقط', 'Owner only') : r[i] === 3 ? L('توزيع المخزون فقط', 'Transfers only') : r[i] ? '<span class="tag good">' + L('نعم', 'Yes') + '</span>' : '—') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div></div>';
     h += '<div class="card"><header><h2>' + L('المستخدمون', 'Users') + '</h2></header>';
