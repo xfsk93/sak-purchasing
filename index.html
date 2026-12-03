@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261203133526">
+<meta name="sak-build" content="20261203134240">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1502,7 +1502,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   /* Routes operations actually run (owner 2026-12-03): Jeddah ships only to Riyadh. */
   var TR_OK = { 'jed>ruh': 1, 'ruh>jed': 1, 'ruh>dam': 1, 'dam>ruh': 1, 'dam>jed': 1 };
   function brName(b) { var x = BRS.filter(function (y) { return y[0] === b; })[0]; return x ? L(x[1], x[2]) : b; }
-  function trState() { return S.tr || (S.tr = { trig: 1.5, keep: 1, fill: 3, route: '*', sup: '*' }); }
+  function trState() { return S.tr || (S.tr = { trig: 1.5, keep: 3, fill: 3, route: '*', sup: '*' }); }
   function trMonths() { var ok = {}; (S.settings.salesMonthsBr || []).forEach(function (m) { ok[m] = 1; }); return monthsBack(S.settings.date, 6).filter(function (m) { return ok[m]; }).sort().slice(-3); }
   function trPlan() {
     var st = trState(), ms = trMonths(), trig = Math.max(0, N(st.trig)), keep = Math.max(0, N(st.keep)), fill = Math.max(0, N(st.fill)), moves = [], noPal = 0;
@@ -1514,7 +1514,9 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       var C = T / A, G = fill > 0 ? Math.min(C, fill) : C, cov = function (b) { return avg[b] > 0 ? stk[b] / avg[b] : null; };
       var rec = BRS.map(function (b) { return b[0]; }).filter(function (b) { return avg[b] > 0 && stk[b] / avg[b] < trig && G * avg[b] > stk[b]; }).sort(function (a, b) { return stk[a] / avg[a] - stk[b] / avg[b]; });
       if (!rec.length) return;
-      var spare = {}; BRS.forEach(function (b) { spare[b[0]] = Math.max(0, stk[b[0]] - Math.max(C, keep) * avg[b[0]]); });
+      /* Sender keeps at least `keep` months; if the item is short (balanced cover C below that), every branch is split by sales to C. */
+      var floor = Math.min(Math.max(keep, G), C);
+      var spare = {}; BRS.forEach(function (b) { spare[b[0]] = Math.max(0, stk[b[0]] - floor * avg[b[0]]); });
       rec.forEach(function (to) {
         var need = G * avg[to] - stk[to];
         BRS.map(function (b) { return b[0]; }).filter(function (b) { return b !== to && TR_OK[b + '>' + to] && spare[b] > 0; }).sort(function (a, b) { return spare[b] - spare[a]; }).forEach(function (from) {
@@ -1538,7 +1540,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     h += '<div class="card"><div class="body"><div class="grid">' +
       '<label class="field"><span>' + L('انقل للفرع إذا كانت تغطيته أقل من (شهر)', 'Send to a branch when its cover is below (months)') + '</span><input type="number" min="0" step="0.5" data-trs="trig" value="' + esc(st.trig) + '"></label>' +
       '<label class="field"><span>' + L('عبّئ الفرع المستلم حتى (شهر)', 'Fill the receiving branch up to (months)') + '</span><input type="number" min="0" step="0.5" data-trs="fill" value="' + esc(st.fill) + '"></label>' +
-      '<label class="field"><span>' + L('اترك في الفرع المرسل على الأقل (شهر)', 'Keep at least this cover in the sending branch (months)') + '</span><input type="number" min="0" step="0.5" data-trs="keep" value="' + esc(st.keep) + '"></label>' +
+      '<label class="field"><span>' + L('اترك في الفرع المرسل على الأقل (شهر) — إذا كان المخزون لا يكفي يُقسَّم حسب المبيعات', 'Keep at least this cover in the sending branch (months) — if stock is short, it is split by sales') + '</span><input type="number" min="0" step="0.5" data-trs="keep" value="' + esc(st.keep) + '"></label>' +
       '</div><p class="muted small" style="margin:10px 0 0">' + (P.ms.length ? L('مبيعات الفروع: متوسط ', 'Branch sales: average of ') + '<span class="num">' + P.ms.join('، ') + '</span>. ' : L('لا توجد مبيعات للفروع بعد؛ ارفع تقرير المبيعات.', 'No branch sales on record yet; upload the sales report.') + ' ') +
       L('المسارات المسموحة: ', 'Allowed routes: ') + Object.keys(TR_OK).map(function (k) { var x = k.split('>'); return brName(x[0]) + L(' ← ', ' → ') + brName(x[1]); }).join(L('، ', ', ')) + '. ' + L('الوارد في الطريق غير محسوب. الأصناف بدون TI/HI تظهر بالكرتون.', 'Inbound on the water is not counted. Items without TI/HI are shown in cartons.') + '</p></div></div>';
     var routes = {}; P.moves.forEach(function (m) { var k = m.from + '>' + m.to; var x = routes[k] = routes[k] || { from: m.from, to: m.to, n: 0, ctn: 0, pal: 0, noPal: 0 }; x.n++; x.ctn += m.ctn; if (m.pal !== null) x.pal += m.pal; else x.noPal++; });
