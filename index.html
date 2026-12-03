@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261203125244">
+<meta name="sak-build" content="20261203130319">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1499,6 +1499,8 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   function pkRefresh() { var w = $('#pk-wrap'); if (w) { w.innerHTML = pkTable(S.canWrite ? '' : ' disabled'); localize(w); } var n = Object.keys(pkState().edits).length, b = $('#pk-save'); if (b) { b.disabled = !n; b.textContent = L('حفظ التغييرات', 'Save changes') + (n ? ' (' + n + ')' : ''); } var d = $('[data-act="pk-discard"]'); if (d) d.disabled = !n; }
   /* Stock transfers: balance each item's stock across branches by branch sales, in whole pallets. */
   var BRS = [['ruh', 'الرياض', 'Riyadh'], ['jed', 'جدة', 'Jeddah'], ['dam', 'الدمام', 'Dammam']];
+  /* Routes operations actually run (owner 2026-12-03): Jeddah ships only to Riyadh. */
+  var TR_OK = { 'jed>ruh': 1, 'ruh>jed': 1, 'ruh>dam': 1, 'dam>ruh': 1, 'dam>jed': 1 };
   function brName(b) { var x = BRS.filter(function (y) { return y[0] === b; })[0]; return x ? L(x[1], x[2]) : b; }
   function trState() { return S.tr || (S.tr = { trig: 1.5, keep: 1, fill: 3, route: '*', sup: '*' }); }
   function trMonths() { var ok = {}; (S.settings.salesMonthsBr || []).forEach(function (m) { ok[m] = 1; }); return monthsBack(S.settings.date, 6).filter(function (m) { return ok[m]; }).sort().slice(-3); }
@@ -1515,7 +1517,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       var spare = {}; BRS.forEach(function (b) { spare[b[0]] = Math.max(0, stk[b[0]] - Math.max(C, keep) * avg[b[0]]); });
       rec.forEach(function (to) {
         var need = G * avg[to] - stk[to];
-        BRS.map(function (b) { return b[0]; }).filter(function (b) { return b !== to && spare[b] > 0; }).sort(function (a, b) { return spare[b] - spare[a]; }).forEach(function (from) {
+        BRS.map(function (b) { return b[0]; }).filter(function (b) { return b !== to && TR_OK[b + '>' + to] && spare[b] > 0; }).sort(function (a, b) { return spare[b] - spare[a]; }).forEach(function (from) {
           if (need <= 0) return;
           var q = Math.min(need, spare[from]);
           q = pal > 0 ? Math.floor(q / pal) * pal : Math.floor(q);
@@ -1538,7 +1540,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       '<label class="field"><span>' + L('عبّئ الفرع المستلم حتى (شهر)', 'Fill the receiving branch up to (months)') + '</span><input type="number" min="0" step="0.5" data-trs="fill" value="' + esc(st.fill) + '"></label>' +
       '<label class="field"><span>' + L('اترك في الفرع المرسل على الأقل (شهر)', 'Keep at least this cover in the sending branch (months)') + '</span><input type="number" min="0" step="0.5" data-trs="keep" value="' + esc(st.keep) + '"></label>' +
       '</div><p class="muted small" style="margin:10px 0 0">' + (P.ms.length ? L('مبيعات الفروع: متوسط ', 'Branch sales: average of ') + '<span class="num">' + P.ms.join('، ') + '</span>. ' : L('لا توجد مبيعات للفروع بعد؛ ارفع تقرير المبيعات.', 'No branch sales on record yet; upload the sales report.') + ' ') +
-      L('الوارد في الطريق غير محسوب. الأصناف بدون TI/HI تظهر بالكرتون.', 'Inbound on the water is not counted. Items without TI/HI are shown in cartons.') + '</p></div></div>';
+      L('المسارات المسموحة: ', 'Allowed routes: ') + Object.keys(TR_OK).map(function (k) { var x = k.split('>'); return brName(x[0]) + L(' ← ', ' → ') + brName(x[1]); }).join(L('، ', ', ')) + '. ' + L('الوارد في الطريق غير محسوب. الأصناف بدون TI/HI تظهر بالكرتون.', 'Inbound on the water is not counted. Items without TI/HI are shown in cartons.') + '</p></div></div>';
     var routes = {}; P.moves.forEach(function (m) { var k = m.from + '>' + m.to; var x = routes[k] = routes[k] || { from: m.from, to: m.to, n: 0, ctn: 0, pal: 0, noPal: 0 }; x.n++; x.ctn += m.ctn; if (m.pal !== null) x.pal += m.pal; else x.noPal++; });
     var rk = Object.keys(routes).sort(function (a, b) { return routes[b].pal - routes[a].pal; });
     h += '<div class="cards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin:12px 0">' + (rk.length ? rk.map(function (k) { var x = routes[k]; return '<button class="card" style="text-align:start;padding:14px;cursor:pointer' + (st.route === k ? ';outline:2px solid var(--accent)' : '') + '" data-act="tr-route" data-v="' + k + '"><div class="muted small">' + brName(x.from) + L(' ← ', ' → ') + brName(x.to) + '</div><div style="font-size:1.5em;font-weight:700" class="num">' + (x.pal > 0 ? f0(x.pal) + ' ' + L('طبلية', 'pallets') : f0(x.ctn) + ' CTN') + '</div><div class="muted small">' + (x.pal > 0 ? '<span class="num">' + f0(x.ctn) + '</span> CTN · ' : '') + '<span class="num">' + x.n + '</span> ' + L('صنف', 'items') + (x.noPal ? ' · <span class="num">' + x.noPal + '</span> ' + L('بدون بيانات طبلية', 'without pallet data') : '') + '</div></button>'; }).join('') : '<p class="muted">' + L('لا يوجد نقل مقترح بهذه الإعدادات: كل الفروع فوق الحد أو لا يوجد فائض كافٍ لطبلية كاملة.', 'No transfers suggested with these settings: every branch is above the limit, or no branch has enough spare for a full pallet.') + '</p>') + '</div>';
