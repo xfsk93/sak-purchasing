@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261203122742">
+<meta name="sak-build" content="20261203125003">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1301,7 +1301,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       { name: 'غرامات تأخير / أخرى · Detention / other', basis: 'container', cif: false, cur: 'SAR' }
     ]
   };
-  var NAV = [['home', 'الرئيسية', 'Home'], ['plan', 'ماذا نشتري', 'What to buy'], ['orders', 'أوامر الشراء', 'Purchase orders'], ['suppliers', 'الموردون', 'Suppliers'], ['payments', 'المدفوعات', 'Payments'], ['unit-costs', 'التكلفة', 'Costs'], ['sales', 'المبيعات', 'Sales'], ['stock', 'المخزون', 'Stock'], ['packaging', 'التغليف والطبليات', 'Packaging & pallets'], ['setup', 'الإعداد', 'Setup']];
+  var NAV = [['home', 'الرئيسية', 'Home'], ['plan', 'ماذا نشتري', 'What to buy'], ['orders', 'أوامر الشراء', 'Purchase orders'], ['transfers', 'توزيع المخزون', 'Stock transfers'], ['suppliers', 'الموردون', 'Suppliers'], ['payments', 'المدفوعات', 'Payments'], ['unit-costs', 'التكلفة', 'Costs'], ['sales', 'المبيعات', 'Sales'], ['stock', 'المخزون', 'Stock'], ['packaging', 'التغليف والطبليات', 'Packaging & pallets'], ['setup', 'الإعداد', 'Setup']];
   var VIEWS = NAV;
   var ALIAS = { overview: ['home'], items: ['plan', 'planTab', 'items'], containers: ['plan', 'planTab', 'suppliers'], tracking: ['orders', 'ordTab', 'timeline'], shipments: ['orders', 'ordTab', 'list'], data: ['setup', 'setTab', 'data'], 'monthly-sales': ['sales'], rules: ['setup', 'setTab', 'rules'] };
   var HELP = {
@@ -1449,13 +1449,13 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   }
   function stkRefreshSave() { var n = Object.keys(stkState().edits).length, b = $('#stk-save'); if (b) { b.disabled = !n; b.textContent = L('حفظ التغييرات', 'Save changes') + (n ? ' (' + n + ')' : ''); } var d = $('[data-act="stk-discard"]'); if (d) d.disabled = !n; }
   /* Packaging page: barcode, TI x HI, cartons per pallet and carton size per item (groundwork for branch stock transfers). */
-  var PKF = [['barcode', 'الباركود', 'Barcode', 'text'], ['ti', 'TI', 'TI'], ['hi', 'HI', 'HI'], ['palCtn', 'كرتون/طبلية', 'CTN / pallet']];
+  var PKF = [['barcode', 'الباركود', 'Barcode', 'text'], ['ti', 'TI', 'TI'], ['hi', 'HI', 'HI']];
   function pkState() { return S.pk || (S.pk = { q: '', sup: '*', only: '', edits: {} }); }
   function pkVal(k, e, f) { return e && e[f] !== undefined ? e[f] : k[f]; }
-  function palOf(k, e) { var p = N(pkVal(k, e, 'palCtn')); if (p > 0) return p; var t = N(pkVal(k, e, 'ti')) * N(pkVal(k, e, 'hi')); return t > 0 ? t : 0; }
+  function palOf(k, e) { var t = N(pkVal(k, e, 'ti')) * N(pkVal(k, e, 'hi')); return t > 0 ? t : 0; }
   function pkIssues(k, e, dup) {
-    var out = [], ti = N(pkVal(k, e, 'ti')), hi = N(pkVal(k, e, 'hi')), pc = N(pkVal(k, e, 'palCtn')), bc = String(pkVal(k, e, 'barcode') || '');
-    if (ti > 0 && hi > 0 && pc > 0 && ti * hi !== pc) out.push(L('TI×HI = ' + (ti * hi) + ' لا يساوي ' + pc, 'TI×HI = ' + (ti * hi) + ', not ' + pc));
+    var out = [], ti = N(pkVal(k, e, 'ti')), hi = N(pkVal(k, e, 'hi')), bc = String(pkVal(k, e, 'barcode') || '');
+    if ((ti > 0) !== (hi > 0)) out.push(L('أدخل TI و HI معاً', 'enter both TI and HI'));
     if (bc && dup[bc] > 1) out.push(L('باركود مكرر', 'duplicate barcode'));
     if (bc && !/^\d{8,14}$/.test(bc)) out.push(L('باركود غير صالح', 'barcode not 8–14 digits'));
     return out;
@@ -1484,19 +1484,79 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       return true;
     });
     var sum = '<p class="muted small" style="margin:10px 12px">' + L('مكتمل: الباركود ', 'Filled in: barcode ') + '<b class="num">' + cnt.bc + '/' + cnt.all + '</b> · ' + L('كرتون/طبلية ', 'CTN per pallet ') + '<b class="num">' + cnt.pal + '/' + cnt.all + '</b></p>';
-    return sum + '<table class="sg"><thead><tr><th>' + L('الكود', 'Code') + '</th><th>' + L('الصنف', 'Item') + '</th><th>' + L('المورد', 'Supplier') + '</th>' + PKF.map(function (f) { return '<th' + (f[3] ? '' : ' class="n"') + '>' + L(f[1], f[2]) + '</th>'; }).join('') + '<th class="n">' + L('المخزون بالطبليات', 'Stock in pallets') + '</th><th>' + L('ملاحظات', 'Checks') + '</th></tr></thead><tbody>' +
+    return sum + '<table class="sg"><thead><tr><th>' + L('الكود', 'Code') + '</th><th>' + L('الصنف', 'Item') + '</th><th>' + L('المورد', 'Supplier') + '</th>' + PKF.map(function (f) { return '<th' + (f[3] ? '' : ' class="n"') + '>' + L(f[1], f[2]) + '</th>'; }).join('') + '<th class="n">' + L('كرتون/طبلية', 'CTN / pallet') + '</th><th class="n">' + L('المخزون بالطبليات', 'Stock in pallets') + '</th><th>' + L('ملاحظات', 'Checks') + '</th></tr></thead><tbody>' +
       (rows.length ? rows.map(function (r) {
         var k = r.sku, e = st.edits[r.code] || {}, pal = palOf(k, e), stock = N(k.ruh) + N(k.jed) + N(k.dam);
         var iss = pkIssues(k, e, dup);
         return '<tr><td class="num">' + esc(r.code) + '</td><td><div class="item-name" title="' + esc(k.name) + '">' + esc(k.name) + '</div></td><td>' + esc(r.sup) + '</td>' +
           PKF.map(function (f) {
-            var ch = e[f[0]] !== undefined, v = pkVal(k, e, f[0]), ph = f[0] === 'palCtn' && N(pkVal(k, e, 'ti')) * N(pkVal(k, e, 'hi')) > 0 ? ' placeholder="' + (N(pkVal(k, e, 'ti')) * N(pkVal(k, e, 'hi'))) + '"' : '';
+            var ch = e[f[0]] !== undefined, v = pkVal(k, e, f[0]), ph = '';
             return '<td' + (f[3] ? '' : ' class="n"') + '><input type="' + (f[3] ? 'text' : 'number') + '"' + (f[3] ? ' inputmode="numeric" style="width:130px" class="sgi ltr num' : ' step="any" min="0" class="sgi') + (ch ? ' changed' : '') + '" data-pk="' + esc(r.code) + '" data-pkk="' + f[0] + '" value="' + esc(v === null || v === undefined ? '' : v) + '"' + ph + ro + '></td>';
           }).join('') +
-          '<td class="n">' + (pal > 0 ? f1(stock / pal) : '') + '</td><td>' + iss.map(function (x) { return '<span class="tag warn">' + esc(x) + '</span>'; }).join(' ') + '</td></tr>';
-      }).join('') : '<tr><td colspan="10" class="empty">' + L('لا توجد أصناف مطابقة.', 'No matching items.') + '</td></tr>') + '</tbody></table>';
+          '<td class="n"><b>' + (pal > 0 ? f0(pal) : '') + '</b></td><td class="n">' + (pal > 0 ? f1(stock / pal) : '') + '</td><td>' + iss.map(function (x) { return '<span class="tag warn">' + esc(x) + '</span>'; }).join(' ') + '</td></tr>';
+      }).join('') : '<tr><td colspan="9" class="empty">' + L('لا توجد أصناف مطابقة.', 'No matching items.') + '</td></tr>') + '</tbody></table>';
   }
   function pkRefresh() { var w = $('#pk-wrap'); if (w) { w.innerHTML = pkTable(S.canWrite ? '' : ' disabled'); localize(w); } var n = Object.keys(pkState().edits).length, b = $('#pk-save'); if (b) { b.disabled = !n; b.textContent = L('حفظ التغييرات', 'Save changes') + (n ? ' (' + n + ')' : ''); } var d = $('[data-act="pk-discard"]'); if (d) d.disabled = !n; }
+  /* Stock transfers: balance each item's stock across branches by branch sales, in whole pallets. */
+  var BRS = [['ruh', 'الرياض', 'Riyadh'], ['jed', 'جدة', 'Jeddah'], ['dam', 'الدمام', 'Dammam']];
+  function brName(b) { var x = BRS.filter(function (y) { return y[0] === b; })[0]; return x ? L(x[1], x[2]) : b; }
+  function trState() { return S.tr || (S.tr = { trig: 1.5, keep: 1, route: '*', sup: '*' }); }
+  function trMonths() { var ok = {}; (S.settings.salesMonthsBr || []).forEach(function (m) { ok[m] = 1; }); return monthsBack(S.settings.date, 6).filter(function (m) { return ok[m]; }).sort().slice(-3); }
+  function trPlan() {
+    var st = trState(), ms = trMonths(), trig = Math.max(0, N(st.trig)), keep = Math.max(0, N(st.keep)), moves = [], noPal = 0;
+    if (!ms.length) return { ms: ms, moves: moves, noPal: 0 };
+    D.plan.rows.forEach(function (r) {
+      var k = r.sku, sb = k.salesBr || {}, pal = palOf(k), avg = {}, stk = {}, A = 0, T = 0;
+      BRS.forEach(function (b) { var t = 0; ms.forEach(function (m) { t += Math.max(0, N((sb[b[0]] || {})[m])); }); avg[b[0]] = t / ms.length; stk[b[0]] = Math.max(0, N(k[b[0]])); A += avg[b[0]]; T += stk[b[0]]; });
+      if (!(A > 0) || !(T > 0)) return;
+      var C = T / A, cov = function (b) { return avg[b] > 0 ? stk[b] / avg[b] : null; };
+      var rec = BRS.map(function (b) { return b[0]; }).filter(function (b) { return avg[b] > 0 && stk[b] / avg[b] < trig && C * avg[b] > stk[b]; }).sort(function (a, b) { return stk[a] / avg[a] - stk[b] / avg[b]; });
+      if (!rec.length) return;
+      var spare = {}; BRS.forEach(function (b) { spare[b[0]] = Math.max(0, stk[b[0]] - Math.max(C, keep) * avg[b[0]]); });
+      rec.forEach(function (to) {
+        var need = C * avg[to] - stk[to];
+        BRS.map(function (b) { return b[0]; }).filter(function (b) { return b !== to && spare[b] > 0; }).sort(function (a, b) { return spare[b] - spare[a]; }).forEach(function (from) {
+          if (need <= 0) return;
+          var q = Math.min(need, spare[from]);
+          q = pal > 0 ? Math.floor(q / pal) * pal : Math.floor(q);
+          if (q <= 0) return;
+          var fb = cov(from), tb = cov(to);
+          stk[from] -= q; stk[to] += q; spare[from] -= q; need -= q;
+          if (!(pal > 0)) noPal++;
+          moves.push({ code: r.code, name: k.name, sup: r.sup, from: from, to: to, ctn: q, pal: pal > 0 ? q / pal : null, perPal: pal, fromBefore: fb, fromAfter: cov(from), toBefore: tb, toAfter: cov(to), avgTo: avg[to] });
+        });
+      });
+    });
+    return { ms: ms, moves: moves, noPal: noPal };
+  }
+  function trView() {
+    var st = trState(), P = trPlan(), cvf = function (x) { return x === null ? '—' : f1(x); };
+    var h = '<div class="head"><div><h1>' + L('توزيع المخزون بين الفروع', 'Stock transfers between branches') + '</h1><p>' + L('يوزّع مخزون كل صنف على الفروع حسب مبيعات كل فرع، بحيث تتقارب تغطية الفروع بالأشهر. الكميات بطبليات كاملة (TI × HI). المخزون من ملف دفترة بتاريخ ', 'Spreads each item\'s stock across branches by each branch\'s sales so their cover in months evens out. Quantities are whole pallets (TI × HI). Stock is from the Daftra file dated ') + '<b class="num">' + esc(S.settings.date || '') + '</b>.</p></div>' +
+      '<div class="actions"><button class="btn" data-act="export-tr"' + (P.moves.length ? '' : ' disabled') + '>' + L('تصدير Excel', 'Export Excel') + '</button></div></div>';
+    h += '<div class="card"><div class="body"><div class="grid">' +
+      '<label class="field"><span>' + L('انقل للفرع إذا كانت تغطيته أقل من (شهر)', 'Send to a branch when its cover is below (months)') + '</span><input type="number" min="0" step="0.5" data-trs="trig" value="' + esc(st.trig) + '"></label>' +
+      '<label class="field"><span>' + L('اترك في الفرع المرسل على الأقل (شهر)', 'Keep at least this cover in the sending branch (months)') + '</span><input type="number" min="0" step="0.5" data-trs="keep" value="' + esc(st.keep) + '"></label>' +
+      '</div><p class="muted small" style="margin:10px 0 0">' + (P.ms.length ? L('مبيعات الفروع: متوسط ', 'Branch sales: average of ') + '<span class="num">' + P.ms.join('، ') + '</span>. ' : L('لا توجد مبيعات للفروع بعد؛ ارفع تقرير المبيعات.', 'No branch sales on record yet; upload the sales report.') + ' ') +
+      L('الوارد في الطريق غير محسوب. الأصناف بدون TI/HI تظهر بالكرتون.', 'Inbound on the water is not counted. Items without TI/HI are shown in cartons.') + '</p></div></div>';
+    var routes = {}; P.moves.forEach(function (m) { var k = m.from + '>' + m.to; var x = routes[k] = routes[k] || { from: m.from, to: m.to, n: 0, ctn: 0, pal: 0, noPal: 0 }; x.n++; x.ctn += m.ctn; if (m.pal !== null) x.pal += m.pal; else x.noPal++; });
+    var rk = Object.keys(routes).sort(function (a, b) { return routes[b].pal - routes[a].pal; });
+    h += '<div class="cards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin:12px 0">' + (rk.length ? rk.map(function (k) { var x = routes[k]; return '<button class="card" style="text-align:start;padding:14px;cursor:pointer' + (st.route === k ? ';outline:2px solid var(--accent)' : '') + '" data-act="tr-route" data-v="' + k + '"><div class="muted small">' + brName(x.from) + ' ← ' + brName(x.to) + '</div><div style="font-size:1.5em;font-weight:700" class="num">' + (x.pal > 0 ? f0(x.pal) + ' ' + L('طبلية', 'pallets') : f0(x.ctn) + ' CTN') + '</div><div class="muted small">' + (x.pal > 0 ? '<span class="num">' + f0(x.ctn) + '</span> CTN · ' : '') + '<span class="num">' + x.n + '</span> ' + L('صنف', 'items') + (x.noPal ? ' · <span class="num">' + x.noPal + '</span> ' + L('بدون بيانات طبلية', 'without pallet data') : '') + '</div></button>'; }).join('') : '<p class="muted">' + L('لا يوجد نقل مقترح بهذه الإعدادات: كل الفروع فوق الحد أو لا يوجد فائض كافٍ لطبلية كاملة.', 'No transfers suggested with these settings: every branch is above the limit, or no branch has enough spare for a full pallet.') + '</p>') + '</div>';
+    var sups = {}; P.moves.forEach(function (m) { sups[m.sup] = 1; });
+    var rows = P.moves.filter(function (m) { return (st.route === '*' || m.from + '>' + m.to === st.route) && (st.sup === '*' || m.sup === st.sup); });
+    if (P.moves.length) {
+      h += '<div class="filters"><div class="field" style="flex:0 1 220px"><select data-trs="route"><option value="*">' + L('كل المسارات', 'All routes') + '</option>' + rk.map(function (k) { return '<option value="' + k + '"' + (st.route === k ? ' selected' : '') + '>' + brName(routes[k].from) + ' ← ' + brName(routes[k].to) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="field" style="flex:0 1 190px"><select data-trs="sup"><option value="*">' + L('كل الموردين', 'All suppliers') + '</option>' + Object.keys(sups).sort().map(function (x) { return '<option' + (st.sup === x ? ' selected' : '') + ' value="' + esc(x) + '">' + esc(x || L('(بدون مورد)', '(no supplier)')) + '</option>'; }).join('') + '</select></div></div>';
+      h += '<div class="card"><div class="scroll"><table><thead><tr><th>' + L('من', 'From') + '</th><th>' + L('إلى', 'To') + '</th><th>' + L('الكود', 'Code') + '</th><th>' + L('الصنف', 'Item') + '</th><th>' + L('المورد', 'Supplier') + '</th><th class="n">' + L('طبليات', 'Pallets') + '</th><th class="n">CTN</th><th class="n">' + L('كرتون/طبلية', 'CTN / pallet') + '</th><th class="n">' + L('تغطية المرسل قبل → بعد', 'Sender cover before → after') + '</th><th class="n">' + L('تغطية المستلم قبل → بعد', 'Receiver cover before → after') + '</th></tr></thead><tbody>' +
+        rows.map(function (m) { return '<tr><td>' + brName(m.from) + '</td><td><b>' + brName(m.to) + '</b></td><td class="num"><a href="#items" data-act="open-sku" data-v="' + esc(m.code) + '">' + esc(m.code) + '</a></td><td><div class="item-name" title="' + esc(m.name) + '">' + esc(m.name) + '</div></td><td>' + esc(m.sup) + '</td><td class="n"><b>' + (m.pal !== null ? f0(m.pal) : '<span class="tag warn">' + L('بدون TI/HI', 'no TI/HI') + '</span>') + '</b></td><td class="n">' + f0(m.ctn) + '</td><td class="n">' + (m.perPal ? f0(m.perPal) : '') + '</td><td class="n num">' + cvf(m.fromBefore) + ' → ' + cvf(m.fromAfter) + '</td><td class="n num"><span class="' + (m.toBefore !== null && m.toBefore < 1 ? 'tag bad' : '') + '">' + cvf(m.toBefore) + '</span> → ' + cvf(m.toAfter) + '</td></tr>'; }).join('') +
+        '</tbody><tfoot><tr><td colspan="5">' + L('الإجمالي', 'Total') + '</td><td class="n"><b>' + f0(rows.reduce(function (a, m) { return a + (m.pal || 0); }, 0)) + '</b></td><td class="n">' + f0(rows.reduce(function (a, m) { return a + m.ctn; }, 0)) + '</td><td colspan="3"></td></tr></tfoot></table></div></div>';
+    }
+    return h;
+  }
+  function exportTr() {
+    var P = trPlan(), a = [['From', 'To', 'Code', 'Item', 'Supplier', 'Barcode', 'Pallets', 'CTN', 'CTN per pallet', 'Sender cover before (mo)', 'Sender cover after (mo)', 'Receiver cover before (mo)', 'Receiver cover after (mo)']];
+    P.moves.forEach(function (m) { var k = D.skuBy[m.code] || {}; a.push([brName(m.from), brName(m.to), m.code, m.name, m.sup, k.barcode || '', m.pal, m.ctn, m.perPal || '', m.fromBefore === null ? '' : +m.fromBefore.toFixed(1), m.fromAfter === null ? '' : +m.fromAfter.toFixed(1), m.toBefore === null ? '' : +m.toBefore.toFixed(1), m.toAfter === null ? '' : +m.toAfter.toFixed(1)]); });
+    return a;
+  }
   function sgRefreshSave() { var n = sgCount(), b = $('#sg-save'); if (b) { b.disabled = !n; b.textContent = L('حفظ التغييرات', 'Save changes') + (n ? ' (' + n + ')' : ''); } var d = $('[data-act="sg-discard"]'); if (d) d.disabled = !n; }
   function branchSalesTable(d, sm) {
     var sb = d.salesBr; if (!sb) return '';
@@ -1600,10 +1660,11 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     'unit-costs': '<path d="M10.5 3H17v6.5L9.5 17 3 10.5z"/><circle cx="13.5" cy="6.5" r="1"/>',
     sales: '<path d="M3 16.5h14M5 13.5V10M9 13.5V6M13 13.5V8.5M17 4l-4 3.5-4-2.5-4 3"/>',
     stock: '<path d="M3 7.5 10 4l7 3.5v8L10 19l-7-3.5z"/><path d="M3 7.5 10 11l7-3.5M10 11v8"/>',
+    transfers: '<path d="M3 7h11M11 4l3 3-3 3M17 13H6M9 10l-3 3 3 3"/>',
     packaging: '<rect x="4" y="3" width="5" height="5"/><rect x="11" y="3" width="5" height="5"/><rect x="4" y="9.5" width="5" height="5"/><rect x="11" y="9.5" width="5" height="5"/><path d="M2.5 16.5h15M4 18.5v-2M10 18.5v-2M16 18.5v-2"/>',
     setup: '<circle cx="10" cy="10" r="2.5"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/>'
   };
-  var GROUPS = [[['العمل اليومي', 'Daily work'], ['home', 'plan', 'orders']], [['الموردون والمال', 'Suppliers & money'], ['suppliers', 'payments', 'unit-costs']], [['البيانات', 'Data'], ['sales', 'stock', 'packaging']], [['النظام', 'System'], ['setup']]];
+  var GROUPS = [[['العمل اليومي', 'Daily work'], ['home', 'plan', 'orders', 'transfers']], [['الموردون والمال', 'Suppliers & money'], ['suppliers', 'payments', 'unit-costs']], [['البيانات', 'Data'], ['sales', 'stock', 'packaging']], [['النظام', 'System'], ['setup']]];
   function renderRail() {
     var td = E.dayNum(todayIso());
     var late = S.shipments.filter(function (s) { return onOrder(s) && s.eta && E.dayNum(s.eta) < td; }).length;
@@ -1662,6 +1723,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   VIEW.sales = function () { return salesGridView(); };
   VIEW.stock = function () { return stockView(); };
   VIEW.packaging = function () { return pkView(); };
+  VIEW.transfers = function () { return trView(); };
   function roleName(r) { return r === 'admin' ? L('أدمن', 'Admin') : r === 'manager' ? L('مدير مشتريات', 'Purchasing manager') : L('عرض فقط', 'View only'); }
   function applyRole() {
     S.role = S.isOwner ? 'admin' : !S.user ? 'admin' : (S.uid && S.roles[S.uid]) || 'none';
@@ -2528,8 +2590,8 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
         inp('code', L('الكود', 'Code'), 'text') + inp('brand', L('المورد', 'Supplier'), 'text') + inp('packing', L('التعبئة', 'Packing'), 'text') + inp('pcs', L('حبات في الكرتون', 'Pieces per CTN')) +
         '</div><div class="field" style="margin:10px 0"><span>' + L('اسم الصنف', 'Item name') + '</span><input type="text" id="k-name" data-k="name" class="ltr" value="' + esc(d.name || '') + '"' + ro + '></div></div></div>' +
         '<div class="card"><header><h2>' + L('التغليف والطبلية', 'Packaging & pallet') + '</h2></header><div class="body"><div class="grid">' +
-        inp('barcode', L('الباركود', 'Barcode'), 'text') + inp('ti', L('TI – كراتين في الطبقة', 'TI – cartons per layer')) + inp('hi', L('HI – عدد الطبقات', 'HI – layers')) + inp('palCtn', L('كرتون في الطبلية', 'Cartons per pallet')) +
-        '</div><p class="muted small" style="margin:10px 0 0">' + L('كرتون في الطبلية = TI × HI عادةً؛ إذا تُرك فارغاً يُحسب منهما.', 'Cartons per pallet is normally TI × HI; left empty it is calculated from them.') + '</p></div></div>' +
+        inp('barcode', L('الباركود', 'Barcode'), 'text') + inp('ti', L('TI – كراتين في الطبقة', 'TI – cartons per layer')) + inp('hi', L('HI – عدد الطبقات', 'HI – layers')) +
+        '</div><p class="muted small" style="margin:10px 0 0">' + L('كرتون في الطبلية = TI × HI ويُحسب تلقائياً', 'Cartons per pallet = TI × HI, calculated automatically') + (N(d.ti) * N(d.hi) > 0 ? ': <b class="num">' + f0(N(d.ti) * N(d.hi)) + '</b>' : '.') + '</p></div></div>' +
         '<div class="card"><header><h2>' + L('الطلب والشحن', 'Ordering & shipping') + '</h2></header><div class="body"><div class="grid">' +
         inp('moq', L('الحد الأدنى للطلب MOQ', 'MOQ')) + inp('lt', L('مدة التوريد (شهر)', 'Lead time (mo)')) + inp('avg', L('المبيعات المتوقعة/شهر', 'Expected sales / mo')) + inp('dutyPct', L('نسبة الجمرك %', 'Duty rate %')) +
         inp('cap20', L('سعة 20 قدم CTN', '20ft capacity CTN')) + inp('cap40', L('سعة 40 قدم CTN', '40ft capacity CTN')) + inp('group', L('مجموعة الحاوية (اختياري)', 'Container group (optional)'), 'text') +
@@ -2555,8 +2617,8 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       '</div><div class="field" style="margin-top:10px"><span>ملاحظة المخطِّط</span><input type="text" id="k-note" data-k="note" value="' + esc(d.note || '') + '"' + ro + '></div>' +
       '<p class="muted small" style="margin:10px 0 0">«تعديل المخطِّط» يستبدل الكمية المقترحة لهذا الصنف. اتركه فارغاً للعودة إلى الخطة.</p></div></div>' +
       '<div class="card"><header><h2>' + L('التغليف والطبلية', 'Packaging & pallet') + '</h2></header><div class="body"><div class="grid">' +
-      inp('barcode', L('الباركود', 'Barcode'), 'text') + inp('ti', L('TI – كراتين في الطبقة', 'TI – cartons per layer')) + inp('hi', L('HI – عدد الطبقات', 'HI – layers')) + inp('palCtn', L('كرتون في الطبلية', 'Cartons per pallet')) +
-      '</div><p class="muted small" style="margin:10px 0 0">' + L('كرتون في الطبلية = TI × HI عادةً؛ إذا تُرك فارغاً يُحسب منهما.', 'Cartons per pallet is normally TI × HI; left empty it is calculated from them.') + '</p></div></div>';
+      inp('barcode', L('الباركود', 'Barcode'), 'text') + inp('ti', L('TI – كراتين في الطبقة', 'TI – cartons per layer')) + inp('hi', L('HI – عدد الطبقات', 'HI – layers')) +
+      '</div><p class="muted small" style="margin:10px 0 0">' + L('كرتون في الطبلية = TI × HI ويُحسب تلقائياً', 'Cartons per pallet = TI × HI, calculated automatically') + (N(d.ti) * N(d.hi) > 0 ? ': <b class="num">' + f0(N(d.ti) * N(d.hi)) + '</b>' : '.') + '</p></div></div>';
     }
     h += '</div></div>';
     box.innerHTML = h;
@@ -2579,7 +2641,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       throw e;
     });
   }
-  var NUMK = ['pcs', 'moq', 'lt', 'avg', 'cap20', 'cap40', 'ruh', 'jed', 'dam', 'stockDiv', 'dutyPct', 'override', 'approved', 'ti', 'hi', 'palCtn'];
+  var NUMK = ['pcs', 'moq', 'lt', 'avg', 'cap20', 'cap40', 'ruh', 'jed', 'dam', 'stockDiv', 'dutyPct', 'override', 'approved', 'ti', 'hi'];
   function cleanSku(d) {
     var o = { brand: String(d.brand || '').trim(), group: String(d.group || '').trim(), name: String(d.name || '').trim(), packing: String(d.packing || '').trim(), barcode: String(d.barcode || '').replace(/\s+/g, ''), note: String(d.note || ''), ord: N(d.ord), stockMissing: !!d.stockMissing };
     NUMK.forEach(function (k) { o[k] = numOrNull(d[k]); });
@@ -2628,6 +2690,8 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     'close-drawer': function () { S.drawer = null; S.supDrawer = null; renderDrawer(); },
     'close-drawer-bg': function (el, ev) { if (ev.target === el) { S.drawer = null; S.supDrawer = null; renderDrawer(); } },
     'stk-discard': function () { stkState().edits = {}; render(); },
+    'tr-route': function (el) { var st = trState(); st.route = st.route === el.dataset.v ? '*' : el.dataset.v; render(); },
+    'export-tr': function () { exportXlsx('Transfers', 'SAK-stock-transfers', exportTr()); },
     'pk-discard': function () { pkState().edits = {}; render(); },
     'pk-save': function () {
       var st = pkState(), codes = Object.keys(st.edits), i = 0; if (!codes.length || S.busy) return;
@@ -2850,6 +2914,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     if (ds.ks && S.drawer) { var sv = numOrNull(val); if (sv === null) delete S.drawer.d.sales[ds.ks]; else S.drawer.d.sales[ds.ks] = sv; return; }
     if (ds.sim && S.simp) { S.simp[ds.sim] = val; render(); return; }
     if (ds.stkf) { stkState()[ds.stkf] = val; var kw = $('#stk-wrap'); if (kw) { kw.innerHTML = stockTable(S.canWrite ? '' : ' disabled'); localize(kw); } return; }
+    if (ds.trs) { if (el.tagName === 'SELECT') { trState()[ds.trs] = val; render(); } return; }
     if (ds.pkf) { pkState()[ds.pkf] = val; pkRefresh(); return; }
     if (ds.pk) { var pe = pkState().edits, px = pe[ds.pk] = pe[ds.pk] || {}; px[ds.pkk] = ds.pkk === 'barcode' ? String(val).trim() : numOrNull(val); el.classList.add('changed'); var n2 = Object.keys(pe).length, b2 = $('#pk-save'); if (b2) { b2.disabled = !n2; b2.textContent = L('حفظ التغييرات', 'Save changes') + ' (' + n2 + ')'; } var d2 = $('[data-act="pk-discard"]'); if (d2) d2.disabled = !n2; return; }
     if (ds.stk) { var se = stkState().edits, ex = se[ds.stk] = se[ds.stk] || {}; ex[ds.stkb] = numOrNull(val) === null ? 0 : numOrNull(val); el.classList.add('changed'); stkRefreshSave(); return; }
@@ -2882,7 +2947,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     }
     if (ds.imp === 'date' && S.imp) S.imp.date = val;
   });
-  document.addEventListener('change', function (ev) { var f = ev.target.files && ev.target.files[0]; if (!f) return; if (ev.target.id === 'imp-file') readImport(f); if (ev.target.id === 'sales-file') readSales(f); });
+  document.addEventListener('change', function (ev) { if (ev.target.dataset && ev.target.dataset.trs && ev.target.tagName !== 'SELECT') { var tv = numOrNull(ev.target.value); trState()[ev.target.dataset.trs] = tv === null ? 0 : tv; render(); return; } var f = ev.target.files && ev.target.files[0]; if (!f) return; if (ev.target.id === 'imp-file') readImport(f); if (ev.target.id === 'sales-file') readSales(f); });
   document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { hideSearch(); if (S.drawer || S.supDrawer) { S.drawer = null; S.supDrawer = null; renderDrawer(); } } if (ev.key === 'Enter' && ev.target.classList && ev.target.classList.contains('po')) ev.target.click(); });
 
   /* ---------- SheetJS (stock import + Excel export) ---------- */
