@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261203121844">
+<meta name="sak-build" content="20261203122742">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2523,6 +2523,18 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
         h += '</tbody></table></div></div>';
       }
     }
+    if (S.drawer.isNew) {
+      h += '<div class="card"><header><h2>' + L('بيانات الصنف', 'Item details') + '</h2></header><div class="body"><div class="grid">' +
+        inp('code', L('الكود', 'Code'), 'text') + inp('brand', L('المورد', 'Supplier'), 'text') + inp('packing', L('التعبئة', 'Packing'), 'text') + inp('pcs', L('حبات في الكرتون', 'Pieces per CTN')) +
+        '</div><div class="field" style="margin:10px 0"><span>' + L('اسم الصنف', 'Item name') + '</span><input type="text" id="k-name" data-k="name" class="ltr" value="' + esc(d.name || '') + '"' + ro + '></div></div></div>' +
+        '<div class="card"><header><h2>' + L('التغليف والطبلية', 'Packaging & pallet') + '</h2></header><div class="body"><div class="grid">' +
+        inp('barcode', L('الباركود', 'Barcode'), 'text') + inp('ti', L('TI – كراتين في الطبقة', 'TI – cartons per layer')) + inp('hi', L('HI – عدد الطبقات', 'HI – layers')) + inp('palCtn', L('كرتون في الطبلية', 'Cartons per pallet')) +
+        '</div><p class="muted small" style="margin:10px 0 0">' + L('كرتون في الطبلية = TI × HI عادةً؛ إذا تُرك فارغاً يُحسب منهما.', 'Cartons per pallet is normally TI × HI; left empty it is calculated from them.') + '</p></div></div>' +
+        '<div class="card"><header><h2>' + L('الطلب والشحن', 'Ordering & shipping') + '</h2></header><div class="body"><div class="grid">' +
+        inp('moq', L('الحد الأدنى للطلب MOQ', 'MOQ')) + inp('lt', L('مدة التوريد (شهر)', 'Lead time (mo)')) + inp('avg', L('المبيعات المتوقعة/شهر', 'Expected sales / mo')) + inp('dutyPct', L('نسبة الجمرك %', 'Duty rate %')) +
+        inp('cap20', L('سعة 20 قدم CTN', '20ft capacity CTN')) + inp('cap40', L('سعة 40 قدم CTN', '40ft capacity CTN')) + inp('group', L('مجموعة الحاوية (اختياري)', 'Container group (optional)'), 'text') +
+        '</div><p class="muted small" style="margin:10px 0 0">' + L('المخزون والمبيعات لا تُدخل هنا: تأتي من ملفي المخزون والمبيعات من دفترة بنفس الكود. «المبيعات المتوقعة» تُستخدم حتى تتوفر مبيعات فعلية. باقي الحقول متاحة بعد الحفظ عند فتح الصنف.', 'Stock and sales are not entered here: they come from the Daftra stock and sales files under the same code. Expected sales is used until real sales are on record. Every other field is available after saving, when you open the item.') + '</p></div></div>';
+    } else {
     var fz = d.frozen === true || d.frozen === '1';
     h += '<div class="card' + (fz ? ' frozen-card' : '') + '"><header><h2>' + L('الطلب', 'Ordering') + '</h2>' + (fz ? '<span class="pill st-8">' + L('مجمّد', 'Frozen') + (d.frozenAt ? ' · <span class="num">' + esc(d.frozenAt) + '</span>' : '') + '</span>' : '') + '</header><div class="body"><div class="grid">' +
       '<label class="field"><span>' + L('حالة الطلب', 'Ordering status') + '</span><select id="k-frozen" data-k="frozen"' + ro + '><option value=""' + (fz ? '' : ' selected') + '>' + L('نشط: يدخل في الخطة', 'Active: included in the plan') + '</option><option value="1"' + (fz ? ' selected' : '') + '>' + L('مجمّد: لا طلبات جديدة', 'Frozen: no new orders') + '</option></select></label>' +
@@ -2544,7 +2556,9 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       '<p class="muted small" style="margin:10px 0 0">«تعديل المخطِّط» يستبدل الكمية المقترحة لهذا الصنف. اتركه فارغاً للعودة إلى الخطة.</p></div></div>' +
       '<div class="card"><header><h2>' + L('التغليف والطبلية', 'Packaging & pallet') + '</h2></header><div class="body"><div class="grid">' +
       inp('barcode', L('الباركود', 'Barcode'), 'text') + inp('ti', L('TI – كراتين في الطبقة', 'TI – cartons per layer')) + inp('hi', L('HI – عدد الطبقات', 'HI – layers')) + inp('palCtn', L('كرتون في الطبلية', 'Cartons per pallet')) +
-      '</div><p class="muted small" style="margin:10px 0 0">' + L('كرتون في الطبلية = TI × HI عادةً؛ إذا تُرك فارغاً يُحسب منهما.', 'Cartons per pallet is normally TI × HI; left empty it is calculated from them.') + '</p></div></div></div></div>';
+      '</div><p class="muted small" style="margin:10px 0 0">' + L('كرتون في الطبلية = TI × HI عادةً؛ إذا تُرك فارغاً يُحسب منهما.', 'Cartons per pallet is normally TI × HI; left empty it is calculated from them.') + '</p></div></div>';
+    }
+    h += '</div></div>';
     box.innerHTML = h;
     localize(box);
   }
@@ -2670,6 +2684,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       var d = S.drawer.d, code = String(d.code || '').trim();
       if (!/^[A-Za-z0-9_.\-]+$/.test(code)) return toast('اكتب كود الصنف بأرقام أو حروف إنجليزية بدون مسافات.');
       if (S.drawer.isNew && S.skus.some(function (k) { return k.code === code; })) return toast('هذا الكود موجود مسبقاً.');
+      if (!String(d.name || '').trim()) return toast(L('اكتب اسم الصنف.', 'Enter the item name.'));
       var body = cleanSku(d);
       var isNew = S.drawer.isNew;
       write(function () { return isNew ? S.db.doc('skus/' + code).set(body) : S.db.doc('skus/' + code).update(body); }).then(function () { toast(L('تم حفظ الصنف ', 'SKU saved: ') + code); S.drawer = null; renderDrawer(); }).catch(fail);
