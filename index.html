@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261203134240">
+<meta name="sak-build" content="20261207173502">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -801,7 +801,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       r.rOut = null; r.rNext = null; r.rGap = 0; r.rNextNo = ''; r.rNextStatus = '';
       if (!(r.H > 0) || r.frozen) return;
       var perDay = r.H / 30, arrive = D0 + Math.round(r.G * 30), level = r.F, day = D0, out = null;
-      var ev = r.inb.filter(function (x) { return x.eta !== null && x.qty > 0; })
+      var ev = r.inb.filter(function (x) { return x.eta !== null && x.qty > 0 && x.status !== 'pending'; })
         .map(function (x) { return { day: Math.max(x.eta, D0), qty: x.qty, no: x.no, status: x.status }; })
         .sort(function (a, b) { return a.day - b.day; });
       if (level <= 0 && !(ev.length && ev[0].day === D0)) out = D0;
@@ -820,7 +820,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       r.tAlert = false; r.tQty = 0; r.tQtyMoq = 0; r.tAtArrival = null; r.tStockout = null; r.tArrive = null; r.tShort = 0;
       if (!(r.H > 0) || r.CE > 0 || r.frozen) return;
       var perDay = r.H / 30, arrive = D0 + Math.round(r.G * 30), safety = r.H * st.safety;
-      var ev = r.inb.filter(function (x) { return x.eta !== null && x.qty > 0; })
+      var ev = r.inb.filter(function (x) { return x.eta !== null && x.qty > 0 && x.status !== 'pending'; })
         .map(function (x) { return { day: Math.max(x.eta, D0), qty: x.qty }; })
         .sort(function (a, b) { return a.day - b.day; });
       var level = r.F, day = D0, stockout = null, i = 0;
@@ -846,7 +846,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       r.inb = inb;
       function within(d) {
         var t = 0;
-        inb.forEach(function (x) { if (x.eta !== null && x.eta >= D0 && x.eta - D0 <= d) t += x.qty; });
+        inb.forEach(function (x) { if (x.status !== 'pending' && x.eta !== null && x.eta >= D0 && x.eta - D0 <= d) t += x.qty; });
         return t;
       }
       r.R = r.G + st.safety;
@@ -854,9 +854,10 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       r.T = r.H > 0 ? r.F / r.H : null;
       r.U = r.H > 0 ? r.F / (r.H / 30) : null;
       r.V = within(30); r.W = within(st.window); r.X = within(90); r.in60 = within(60);
-      r.Y = inb.reduce(function (a, x) { return a + x.qty; }, 0);
+      r.Y = inb.reduce(function (a, x) { return a + x.qty; }, 0);   // includes POs awaiting approval (2026-12-07) so they are not ordered twice
+      r.Ypend = inb.reduce(function (a, x) { return a + (x.status === 'pending' ? x.qty : 0); }, 0);
       var z = null;
-      inb.forEach(function (x) { if (x.qty > 0 && x.eta !== null && x.eta >= D0 && (z === null || x.eta < z)) z = x.eta; });
+      inb.forEach(function (x) { if (x.status !== 'pending' && x.qty > 0 && x.eta !== null && x.eta >= D0 && (z === null || x.eta < z)) z = x.eta; });
       r.Z = z;
       r.AA = z === null ? null : z - D0;
       r.AB = (r.AA === null || r.H === 0) ? null : r.U - r.AA;
@@ -900,6 +901,22 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     order.forEach(function (name) {
       var g = groups[name];
       var ships = sum(g, function (r) { return r.AF; }) > 0 ? 1 : 0;
+      // Minimum container fill (owner 2026-12-07, not in the workbook): a supplier is only due when the items that
+      // reached their reorder point need at least st.minFill of a container, unless one of them is CRITICAL or URGENT.
+      // Otherwise those items wait for the next order instead of opening a container that the top-up then fills.
+      var minFill = N(st.minFill), needC = 0, urgent = false, big0 = ctrOverride[name] === '40ft';
+      g.forEach(function (r) {
+        r.fillWait = false;
+        if (!(r.AF > 0)) return;
+        var cap = big0 ? (r.J > 0 ? r.J : r.I * 2) : (r.I > 0 ? r.I : r.J / 2);
+        needC += cap > 0 ? r.AI / cap : minFill;
+        if (r.AG === 'CRITICAL' || r.AG === 'URGENT') urgent = true;
+      });
+      g.forEach(function (r) { r.supNeedC = needC; });
+      if (ships && minFill > 0 && !urgent && needC < minFill - EPS) {
+        ships = 0;
+        g.forEach(function (r) { if (r.AF > 0) r.fillWait = true; });
+      }
       g.forEach(function (r) {
         r.AL = ships;
         if (ships === 0 || r.H === 0) r.AM = 0;
@@ -972,6 +989,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       r.CG = r.CE / r.AQ;
       if (r.frozen) r.CH = 'Frozen – no new orders';
       else if (r.H === 0) r.CH = 'No sales history';
+      else if (r.CE === 0 && r.fillWait) r.CH = 'Waiting – supplier needs only ' + Math.round(r.supNeedC * 100) + '% of a container (minimum ' + Math.round(N(st.minFill) * 100) + '%)';
       else if (r.CE === 0) {
         r.CH = r.CF > st.maxCover + EPS ? 'Above MAX – overstock, no order'
           : (r.CF < r.AH - EPS ? (r.AL === 1 ? 'Below MIN – 1 MOQ would exceed MAX' : 'Below MIN – supplier not due (see Next PO)')
@@ -983,7 +1001,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       if (r.CE > 0) {
         r.CI = D0 + r.G * 30;
         var arr = 0;
-        r.inb.forEach(function (x) { if (x.eta !== null && x.eta <= r.CI) arr += x.qty; });
+        r.inb.forEach(function (x) { if (x.status !== 'pending' && x.eta !== null && x.eta <= r.CI) arr += x.qty; });
         r.CJ = r.F + arr - r.H * r.G;
         r.CK = r.H > 0 ? (Math.max(0, r.CJ) + r.CE) / r.H : null;
         r.CL = r.CJ < 0 ? 'Stock-out ~' + Math.round(-r.CJ / r.H * 30) + ' days before PO arrives – expedite / allocate'
@@ -1100,7 +1118,8 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       });
       return { cost: c, amountSar: amt, basisUsed: ww.used, fallback: ww.used !== c.basis };
     });
-    lines.forEach(function (l) { l.cif = l.goods + l.cifAdd; l.dutyEst = l.cif * l.dutyPct / 100; });
+    /* Duty base = goods value only (owner 2026-12-07): freight/insurance are not taxed. */
+    lines.forEach(function (l) { l.cif = l.goods + l.cifAdd; l.dutyEst = l.goods * l.dutyPct / 100; });
     T.cif = tot(function (l) { return l.cif; });
     T.dutyEst = tot(function (l) { return l.dutyEst; });
     var hasActual = sh.dutyActual !== null && sh.dutyActual !== undefined && sh.dutyActual !== '';
@@ -1108,7 +1127,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     lines.forEach(function (l) {
       if (!hasActual) l.duty = l.dutyEst;
       else if (T.dutyEst > 0) l.duty = dutyTotal * l.dutyEst / T.dutyEst;
-      else l.duty = T.cif > 0 ? dutyTotal * l.cif / T.cif : 0;
+      else l.duty = T.goods > 0 ? dutyTotal * l.goods / T.goods : 0;
       l.vat = (l.cif + l.duty) * N(sh.vatPct) / 100;
       l.landed = l.cif + l.duty + l.other;
       l.perCtn = l.qty > 0 ? l.landed / l.qty : null;
@@ -1198,7 +1217,10 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     'No 40ft capacity – estimated 2 x 20ft': 'لا توجد سعة 40 قدم – قُدّرت بضعف 20 قدم',
     'No 20ft capacity – estimated 40ft ÷ 2': 'لا توجد سعة 20 قدم – قُدّرت بنصف 40 قدم'
   };
-  function tr(s) { return LANG === 'en' ? (s || '') : (CHECK[s] || s || ''); }
+  function tr(s) {
+    if (LANG !== 'en' && s && s.indexOf('Waiting – supplier needs only ') === 0) { var m = s.match(/(\d+)% of a container \(minimum (\d+)%\)/); if (m) return 'بانتظار الطلب القادم – المورد يحتاج ' + m[1] + '% فقط من حاوية (الحد الأدنى ' + m[2] + '%)'; }
+    return LANG === 'en' ? (s || '') : (CHECK[s] || s || '');
+  }
   function approvalAr(r) {
     if (!r.CR) return '';
     if (LANG === 'en') return r.CR;
@@ -1289,7 +1311,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   }
   var DEF = {
     company: 'SAK', date: todayIso(), safety: 2, overAdd: 4, hold: 8, reduce: 12, critical: 1, window: 60, minCover: 4, maxCover: 8,
-    allowAbove: 'Yes', ceiling: 10, avgMonths: 3, avgMethod: 'simple', requireApproval: 'Yes', approver: 'admin', stockOnReceipt: 'No', poPrefix: 'PO-', ctrOverride: {}, vatPct: 15, dutyPct: 5, currency: 'USD', fx: 3.75,
+    allowAbove: 'Yes', ceiling: 10, minFill: 0.5, avgMonths: 3, avgMethod: 'simple', requireApproval: 'Yes', approver: 'admin', stockOnReceipt: 'No', poPrefix: 'PO-', ctrOverride: {}, vatPct: 15, dutyPct: 5, currency: 'USD', fx: 3.75,
     costTemplate: [
       { name: 'الشحن البحري · Sea freight', basis: 'container', cif: true, cur: 'FX' },
       { name: 'التأمين · Insurance', basis: 'value', cif: true, cur: 'FX' },
@@ -1301,7 +1323,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       { name: 'غرامات تأخير / أخرى · Detention / other', basis: 'container', cif: false, cur: 'SAR' }
     ]
   };
-  var NAV = [['home', 'الرئيسية', 'Home'], ['plan', 'ماذا نشتري', 'What to buy'], ['orders', 'أوامر الشراء', 'Purchase orders'], ['transfers', 'توزيع المخزون', 'Stock transfers'], ['suppliers', 'الموردون', 'Suppliers'], ['payments', 'المدفوعات', 'Payments'], ['unit-costs', 'التكلفة', 'Costs'], ['sales', 'المبيعات', 'Sales'], ['stock', 'المخزون', 'Stock'], ['packaging', 'التغليف والطبليات', 'Packaging & pallets'], ['setup', 'الإعداد', 'Setup']];
+  var NAV = [['home', 'الرئيسية', 'Home'], ['dashboard', 'لوحة المؤشرات', 'Dashboard'], ['seasons', 'المواسم', 'Seasons'], ['calendar', 'تقويم الطلبات', 'Order calendar'], ['plan', 'ماذا نشتري', 'What to buy'], ['orders', 'أوامر الشراء', 'Purchase orders'], ['transfers', 'توزيع المخزون', 'Stock transfers'], ['suppliers', 'الموردون', 'Suppliers'], ['payments', 'المدفوعات', 'Payments'], ['unit-costs', 'التكلفة', 'Costs'], ['sales', 'المبيعات', 'Sales'], ['stock', 'المخزون', 'Stock'], ['packaging', 'التغليف والطبليات', 'Packaging & pallets'], ['setup', 'الإعداد', 'Setup']];
   var VIEWS = NAV;
   var ALIAS = { overview: ['home'], items: ['plan', 'planTab', 'items'], containers: ['plan', 'planTab', 'suppliers'], tracking: ['orders', 'ordTab', 'timeline'], shipments: ['orders', 'ordTab', 'list'], data: ['setup', 'setTab', 'data'], 'monthly-sales': ['sales'], rules: ['setup', 'setTab', 'rules'] };
   var HELP = {
@@ -1585,7 +1607,8 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
         (sh.lines || []).forEach(function (l) { var q = (hasV(l.recv) ? N(l.recv) : shipQ(l)) - N(l.dmg); if (q > 0) (inbound[l.code] = inbound[l.code] || []).push({ qty: q, eta: sh.arrivedAt, id: sh.id, no: sh.no, status: 'received' }); });
         return;
       }
-      if (!onOrder(sh)) return;
+      // POs awaiting approval count in the order quantity so they are not suggested twice (engine keeps them out of timing/status)
+      if (!onOrder(sh) && stOf(sh) !== 'pending') return;
       (sh.lines || []).forEach(function (l) { (inbound[l.code] = inbound[l.code] || []).push({ qty: shipQ(l), eta: sh.eta, id: sh.id, no: sh.no, status: sh.status }); });
     });
     D.inboundBy = inbound;
@@ -1659,6 +1682,9 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   }
   var ICON = {
     home: '<path d="M3 9.5 10 3l7 6.5V17h-5v-5H8v5H3z"/>',
+    dashboard: '<rect x="3" y="3" width="6" height="8" rx="1.5"/><rect x="11" y="3" width="6" height="5" rx="1.5"/><rect x="3" y="13" width="6" height="4" rx="1.5"/><rect x="11" y="10" width="6" height="7" rx="1.5"/>',
+    calendar: '<rect x="3" y="4.5" width="14" height="12.5" rx="2"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4"/><path d="M10 10.5v3l2 1.2"/>',
+    seasons: '<rect x="3" y="4.5" width="14" height="12.5" rx="2"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4M7 12h2M11 12h2"/>',
     plan: '<path d="M2.5 4h2l2 9h8.5l1.5-6H6"/><circle cx="8" cy="16.3" r="1"/><circle cx="14" cy="16.3" r="1"/>',
     orders: '<rect x="4" y="3" width="12" height="14" rx="2"/><path d="M7 7h6M7 10h6M7 13h4"/>',
     suppliers: '<circle cx="7.5" cy="7" r="3"/><path d="M2 17c0-3 2.5-5 5.5-5s5.5 2 5.5 5M14 4.5a3 3 0 0 1 0 5M15.5 12.5c1.6.7 2.5 2.3 2.5 4.5"/>',
@@ -1670,7 +1696,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     packaging: '<rect x="4" y="3" width="5" height="5"/><rect x="11" y="3" width="5" height="5"/><rect x="4" y="9.5" width="5" height="5"/><rect x="11" y="9.5" width="5" height="5"/><path d="M2.5 16.5h15M4 18.5v-2M10 18.5v-2M16 18.5v-2"/>',
     setup: '<circle cx="10" cy="10" r="2.5"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/>'
   };
-  var GROUPS = [[['العمل اليومي', 'Daily work'], ['home', 'plan', 'orders', 'transfers']], [['الموردون والمال', 'Suppliers & money'], ['suppliers', 'payments', 'unit-costs']], [['البيانات', 'Data'], ['sales', 'stock', 'packaging']], [['النظام', 'System'], ['setup']]];
+  var GROUPS = [[['العمل اليومي', 'Daily work'], ['home', 'dashboard', 'plan', 'calendar', 'seasons', 'orders', 'transfers']], [['الموردون والمال', 'Suppliers & money'], ['suppliers', 'payments', 'unit-costs']], [['البيانات', 'Data'], ['sales', 'stock', 'packaging']], [['النظام', 'System'], ['setup']]];
   function renderRail() {
     var td = E.dayNum(todayIso());
     var late = S.shipments.filter(function (s) { return onOrder(s) && s.eta && E.dayNum(s.eta) < td; }).length;
@@ -1731,12 +1757,347 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   VIEW.stock = function () { return stockView(); };
   VIEW.packaging = function () { return pkView(); };
   VIEW.transfers = function () { return trView(); };
+  /* ---------- Seasons (2026-12-07) ----------
+     settings.seasons: [{id, name, start, end, up (% extra sales during the season), brands {brand: %}, items {code: %}}]
+     Per SKU: demand from today to the season start at the normal rate + season demand at (1 + up%) must be covered by
+     stock + inbound arriving before the season starts. Shortfall = extra cartons; order-by = season start − lead time. */
+  var SEASON_SUGGEST = [
+    { id: 'ramadan-1448', name: 'رمضان 1448 · Ramadan 2027', start: '2027-01-20', end: '2027-03-10', up: 30, brands: {}, items: {} },
+    { id: 'adha-1448', name: 'عيد الأضحى 1448 · Eid al-Adha 2027', start: '2027-05-01', end: '2027-05-20', up: 15, brands: {}, items: {} },
+    { id: 'school-2027', name: 'العودة للمدارس · Back to school 2027', start: '2027-08-10', end: '2027-09-10', up: 10, brands: {}, items: {} }
+  ];
+  function seasonList() { return S.seasonDraft || S.settings.seasons || []; }
+  function seasonUp(se, r) {
+    var it = (se.items || {})[r.code], br = (se.brands || {})[String(r.sku.brand || '')];
+    if (it !== undefined && it !== null) return { v: N(it), src: 'item' };
+    if (br !== undefined && br !== null) return { v: N(br), src: 'brand' };
+    return { v: N(se.up), src: 'season' };
+  }
+  function seasonCalc(se) {
+    var D0 = E.dayNum(S.settings.date), sS = E.dayNum(se.start), sE = E.dayNum(se.end), out = [];
+    if (D0 === null || sS === null || sE === null || sE < D0 || sE < sS) return out;
+    var from = Math.max(sS, D0), lenM = (sE - from) / 30, preM = (from - D0) / 30;
+    D.plan.rows.forEach(function (r) {
+      if (r.sku.frozen || !(r.H > 0)) return;
+      var u = seasonUp(se, r), before = 0, during = 0, credit = 0, daily = r.H * (1 + u.v / 100) / 30;
+      // inbound arriving during the season only helps with the sales after it lands
+      (r.inb || []).forEach(function (x) { if (x.status === 'pending' || x.eta === null || x.eta < D0) return; if (x.eta <= from) before += x.qty; else if (x.eta <= sE) { during += x.qty; credit += Math.min(x.qty, daily * (sE - x.eta)); } });
+      var pre = r.H * preM, seas = r.H * (1 + u.v / 100) * lenM, need = pre + seas, have = Math.max(0, r.F) + before + credit, gap = need - have;
+      var orderBy = sS - Math.round(r.G * 30), arrive = D0 + Math.round(r.G * 30);
+      var planHelps = r.CE > 0 && arrive <= from, extra = Math.max(0, gap - (planHelps ? r.CE : 0));
+      // stock at the start of the season (before any new order): can it run out before the season even begins?
+      var startStock = Math.max(0, r.F) + before - pre;
+      out.push({ r: r, up: u.v, upSrc: u.src, pre: pre, seas: seas, need: need, have: have, before: before, during: during, gap: gap,
+        short: gap > 0.5 ? Math.ceil(gap) : 0, extra: extra > 0.5 ? Math.ceil(extra) : 0, plan: r.CE, planHelps: planHelps,
+        orderBy: orderBy, late: gap > 0.5 && orderBy < D0, startStock: startStock, coverAtStart: r.H > 0 ? startStock / r.H : null });
+    });
+    return out;
+  }
+  function seasonNext() {
+    var D0 = E.dayNum(S.settings.date);
+    return (S.settings.seasons || []).filter(function (se) { var e = E.dayNum(se.end); return e !== null && e >= D0; })
+      .sort(function (a, b) { return String(a.start).localeCompare(String(b.start)); });
+  }
+  function seasonHomeCard() {
+    var list = seasonNext(); if (!list.length) return '';
+    var se = list[0], rows = seasonCalc(se), sh = rows.filter(function (x) { return x.short > 0; }), late = sh.filter(function (x) { return x.late; }).length;
+    var D0 = E.dayNum(S.settings.date), days = E.dayNum(se.start) - D0;
+    return '<a class="card" href="#seasons" style="display:block;text-decoration:none;color:inherit"><div class="body"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><div><b>' + esc(se.name) + '</b> <span class="muted small num">' + esc(se.start) + ' → ' + esc(se.end) + '</span><div class="muted small">' +
+      (days > 0 ? L('يبدأ بعد ', 'Starts in ') + '<b class="num">' + days + '</b>' + L(' يوم', ' days') : L('الموسم جارٍ الآن', 'Season is on now')) + ' · +' + f0(se.up) + '%</div></div><div style="display:flex;gap:16px">' +
+      '<div><div class="muted small">' + L('أصناف لا تكفي', 'Items short') + '</div><b class="num" style="font-size:22px;color:' + (sh.length ? 'var(--urg)' : 'var(--ok)') + '">' + sh.length + '</b></div>' +
+      '<div><div class="muted small">' + L('فات موعد طلبها', 'Past order-by date') + '</div><b class="num" style="font-size:22px;color:' + (late ? 'var(--crit)' : 'inherit') + '">' + late + '</b></div>' +
+      '<div><div class="muted small">' + L('كمية إضافية CTN', 'Extra CTN') + '</div><b class="num" style="font-size:22px">' + f0(sh.reduce(function (a, x) { return a + x.extra; }, 0)) + '</b></div></div></div></div></a>';
+  }
+  function ssState() { return S.ss || (S.ss = { sel: null, q: '', sup: '*', brand: '*', only: 'short' }); }
+  VIEW.seasons = function () {
+    var list = seasonList(), st = ssState(), canEd = S.canWrite, draft = !!S.seasonDraft;
+    var h = '<div class="head"><div><h1>' + L('المواسم', 'Seasons') + '</h1><p>' + L('لكل موسم: تاريخ البداية والنهاية ونسبة الزيادة في المبيعات. النظام يتأكد أن المخزون + الوارد قبل الموسم يغطي المبيعات حتى بداية الموسم + مبيعات الموسم بالزيادة، ويحدد آخر موعد للطلب (بداية الموسم − مدة التوريد).', 'For each season: start, end and the sales increase. The system checks that stock + inbound arriving before the season covers sales until the season starts plus season sales with the increase, and gives the last order date (season start − lead time).') + '</p></div>' +
+      '<div class="actions">' + (canEd ? (draft ? '<button class="btn" data-act="se-cancel">' + L('تراجع', 'Discard') + '</button><button class="btn primary" data-act="se-save">' + L('حفظ المواسم', 'Save seasons') + '</button>' : '<button class="btn" data-act="se-edit">' + L('تعديل المواسم', 'Edit seasons') + '</button>') : '') +
+      (S.dl ? '<button class="btn" data-act="se-export">' + L('تصدير Excel', 'Export Excel') + '</button>' : '') + '</div></div>';
+    if (!list.length && !draft) return h + '<div class="card"><div class="empty"><h2>' + L('لا توجد مواسم بعد', 'No seasons yet') + '</h2><p>' + L('ابدأ بالمواسم المقترحة (رمضان، عيد الأضحى، العودة للمدارس) وعدّل التواريخ والنسب.', 'Start from the suggested seasons (Ramadan, Eid al-Adha, back to school) and adjust dates and percentages.') + '</p>' + (canEd ? '<button class="btn primary" data-act="se-suggest">' + L('استخدم المواسم المقترحة', 'Use suggested seasons') + '</button>' : '') + '</div></div>';
+    if (draft) {
+      h += '<div class="card"><header><h2>' + L('تعديل المواسم', 'Edit seasons') + '</h2><div class="actions"><button class="btn sm" data-act="se-add">' + L('إضافة موسم', 'Add season') + '</button></div></header><div class="scroll"><table><thead><tr><th>' + L('الموسم', 'Season') + '</th><th>' + L('البداية', 'Start') + '</th><th>' + L('النهاية', 'End') + '</th><th class="n">' + L('الزيادة %', 'Increase %') + '</th><th></th></tr></thead><tbody>' +
+        list.map(function (se, i) {
+          return '<tr><td><input type="text" id="se-n-' + i + '" data-se="name" data-i="' + i + '" value="' + esc(se.name) + '" style="width:260px"></td><td><input type="date" id="se-s-' + i + '" data-se="start" data-i="' + i + '" value="' + esc(se.start) + '"></td><td><input type="date" id="se-e-' + i + '" data-se="end" data-i="' + i + '" value="' + esc(se.end) + '"></td><td class="n"><input type="number" id="se-u-' + i + '" step="1" data-se="up" data-i="' + i + '" value="' + esc(se.up) + '" style="width:80px"></td><td><button class="btn sm" data-act="se-del" data-v="' + i + '">' + L('حذف', 'Delete') + '</button></td></tr>';
+        }).join('') + '</tbody></table></div><p class="muted small" style="margin:10px 16px 14px">' + L('تواريخ رمضان والأعياد تقريبية حسب التقويم؛ عدّلها حسب الإعلان الرسمي. اجعل البداية قبل الموسم بأسبوعين إلى ثلاثة لأن الشراء من المحلات يبدأ قبله.', 'Ramadan and Eid dates are approximate; adjust them to the official announcement. Set the start two to three weeks before the season itself, since shops stock up before it.') + '</p></div>';
+    }
+    var cur = list.filter(function (x) { return x.id === st.sel; })[0] || list[0]; if (!cur) return h;
+    st.sel = cur.id;
+    h += '<div class="chips" style="margin-bottom:12px">' + list.map(function (se) {
+      var rs = seasonCalc(se), n = rs.filter(function (x) { return x.short > 0; }).length;
+      return '<button class="chip" data-act="se-sel" data-v="' + esc(se.id) + '" aria-pressed="' + (se.id === cur.id) + '">' + esc(se.name) + ' <span class="num">' + n + '</span></button>';
+    }).join('') + '</div>';
+    h += '<div id="se-wrap">' + seasonBody(cur) + '</div>';
+    return h;
+  };
+  function seasonBody(se) {
+    var st = ssState(), rows = seasonCalc(se), D0 = E.dayNum(S.settings.date), q = st.q.trim().toLowerCase(), draft = !!S.seasonDraft;
+    var sh = rows.filter(function (x) { return x.short > 0; }), late = sh.filter(function (x) { return x.late; });
+    var soon = sh.filter(function (x) { return !x.late && x.orderBy - D0 <= 30; });
+    var h = '<div class="tiles">' +
+      tile(L('أصناف تغطيها الخطة', 'Items covered'), f0(rows.length - sh.length), L('من ', 'of ') + rows.length + L(' صنف له مبيعات', ' items with sales'), '') +
+      tile(L('أصناف لا تكفي', 'Items short'), f0(sh.length), f0(sh.reduce(function (a, x) { return a + x.short; }, 0)) + L(' كرتون ناقص', ' CTN short'), sh.length ? 'urg' : '') +
+      tile(L('إضافة فوق الخطة', 'Extra on top of plan'), f0(sh.reduce(function (a, x) { return a + x.extra; }, 0)), L('كرتون بعد احتساب الطلب المقترح', 'CTN after the suggested order'), 'acc') +
+      tile(L('اطلب خلال 30 يوم', 'Order within 30 days'), f0(soon.length), L('صنف', 'items'), soon.length ? 'urg' : '') +
+      tile(L('فات موعد الطلب', 'Past order-by date'), f0(late.length), L('استعجل أو اشترِ محلياً', 'expedite or buy locally'), late.length ? 'crit' : '') + '</div>';
+    var brands = {}, sups = {}; rows.forEach(function (x) { brands[String(x.r.sku.brand || '')] = 1; sups[String(x.r.sup || '')] = 1; });
+    var opt = function (o, v) { return Object.keys(o).sort().map(function (k) { return '<option value="' + esc(k) + '"' + (v === k ? ' selected' : '') + '>' + esc(k || '—') + '</option>'; }).join(''); };
+    h += '<div class="filters"><div class="field" style="flex:1 1 200px"><input type="search" data-ssf="q" placeholder="' + L('ابحث بالكود أو الاسم', 'Search by code or name') + '" value="' + esc(st.q) + '"></div>' +
+      '<div class="field" style="flex:0 1 170px"><select data-ssf="brand"><option value="*">' + L('كل البراندات', 'All brands') + '</option>' + opt(brands, st.brand) + '</select></div>' +
+      '<div class="field" style="flex:0 1 170px"><select data-ssf="sup"><option value="*">' + L('كل الموردين', 'All suppliers') + '</option>' + opt(sups, st.sup) + '</select></div>' +
+      '<div class="field" style="flex:0 1 190px"><select data-ssf="only"><option value="short"' + (st.only === 'short' ? ' selected' : '') + '>' + L('الأصناف التي لا تكفي', 'Items short') + '</option><option value="late"' + (st.only === 'late' ? ' selected' : '') + '>' + L('فات موعد طلبها', 'Past order-by date') + '</option><option value=""' + (st.only === '' ? ' selected' : '') + '>' + L('كل الأصناف', 'All items') + '</option></select></div></div>';
+    var list = rows.filter(function (x) {
+      if (st.only === 'short' && !x.short) return false;
+      if (st.only === 'late' && !x.late) return false;
+      if (st.brand !== '*' && String(x.r.sku.brand || '') !== st.brand) return false;
+      if (st.sup !== '*' && String(x.r.sup || '') !== st.sup) return false;
+      if (q && (x.r.code + ' ' + (x.r.sku.name || '')).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    }).sort(function (a, b) { return (b.short > 0) - (a.short > 0) || a.orderBy - b.orderBy || b.short - a.short; });
+    var brandRows = '';
+    if (draft) {
+      var si = seasonList().indexOf(se);
+      brandRows = '<div class="card"><header><h2>' + L('نسبة الزيادة لكل براند', 'Increase per brand') + '</h2><span class="muted small">' + L('اتركها فارغة لتأخذ نسبة الموسم ', 'Leave empty to use the season\'s ') + f0(se.up) + '%</span></header><div class="body" style="display:flex;flex-wrap:wrap;gap:10px">' +
+        Object.keys(brands).filter(Boolean).sort().map(function (b) { var v = (se.brands || {})[b]; return '<label class="field" style="flex:0 0 150px"><span>' + esc(b) + '</span><input type="number" step="1" id="se-b-' + si + '-' + esc(b).replace(/[^A-Za-z0-9]/g, '_') + '" data-seb="' + esc(b) + '" data-i="' + si + '" value="' + (v === undefined || v === null ? '' : esc(v)) + '" placeholder="' + f0(se.up) + '"></label>'; }).join('') + '</div></div>';
+    }
+    h += brandRows + '<div class="card"><div class="scroll"><table><thead><tr><th>' + L('الكود', 'Code') + '</th><th>' + L('الصنف', 'Item') + '</th><th>' + L('البراند', 'Brand') + '</th><th>' + L('المورد', 'Supplier') + '</th>' +
+      '<th class="n">' + L('مبيعات/شهر', 'Sales/mo') + '</th><th class="n">' + L('الزيادة %', 'Increase %') + '</th><th class="n">' + L('المطلوب حتى نهاية الموسم', 'Needed to season end') + '</th><th class="n">' + L('المخزون + الوارد قبل الموسم', 'Stock + inbound before') + '</th><th class="n">' + L('التغطية عند البداية (شهر)', 'Cover at start (mo)') + '</th>' +
+      '<th class="n">' + L('الناقص CTN', 'Short CTN') + '</th><th class="n">' + L('الطلب المقترح', 'Suggested order') + '</th><th class="n">' + L('إضافة فوق الخطة', 'Extra on top') + '</th><th>' + L('آخر موعد للطلب', 'Order by') + '</th></tr></thead><tbody>' +
+      (list.length ? list.map(function (x) {
+        var r = x.r, ob = E.dayIso(x.orderBy);
+        var obCell = !x.short ? '<span class="tag good">' + L('مغطى', 'covered') + '</span>' : x.late ? '<span class="tag bad">' + esc(ob) + ' · ' + L('فات', 'late') + '</span>' : (x.orderBy - D0 <= 30 ? '<span class="tag warn">' + esc(ob) + '</span>' : '<span class="num">' + esc(ob) + '</span>');
+        var upCell = draft ? '<input type="number" step="1" id="se-it-' + esc(r.code) + '" data-sei="' + esc(r.code) + '" value="' + ((se.items || {})[r.code] === undefined ? '' : esc(se.items[r.code])) + '" placeholder="' + f0(x.up) + '" style="width:70px">' : f0(x.up) + (x.upSrc !== 'season' ? ' <span class="tag" title="' + esc(x.upSrc === 'item' ? L('نسبة خاصة بالصنف', 'Item override') : L('نسبة البراند', 'Brand override')) + '">' + (x.upSrc === 'item' ? L('صنف', 'item') : L('براند', 'brand')) + '</span>' : '');
+        return '<tr><td class="num"><a href="#" data-act="open-sku" data-v="' + esc(r.code) + '">' + esc(r.code) + '</a></td><td><div class="item-name">' + esc(r.sku.name) + '</div></td><td>' + esc(r.sku.brand || '') + '</td><td>' + esc(r.sup) + '</td>' +
+          '<td class="n">' + f0(r.H) + '</td><td class="n">' + upCell + '</td><td class="n">' + f0(x.need) + '</td><td class="n">' + f0(x.have) + (x.during ? '<div class="muted small">' + L('منها ', 'incl. ') + f0(x.have - Math.max(0, r.F) - x.before) + L(' من ', ' of ') + f0(x.during) + L(' تصل أثناء الموسم', ' arriving during the season') + '</div>' : '') + '</td>' +
+          '<td class="n"' + (x.coverAtStart !== null && x.coverAtStart < 0.5 ? ' style="color:var(--crit)"' : '') + '>' + (x.coverAtStart === null ? '—' : f1(Math.max(0, x.coverAtStart))) + '</td>' +
+          '<td class="n">' + (x.short ? '<b style="color:var(--urg)">' + f0(x.short) + '</b>' : '—') + '</td><td class="n">' + (x.plan > 0 ? f0(x.plan) + (x.planHelps ? '' : ' <span class="tag" title="' + esc(L('لن يصل قبل بداية الموسم', 'Will not arrive before the season starts')) + '">' + L('متأخر', 'too late') + '</span>') : '—') + '</td>' +
+          '<td class="n">' + (x.extra ? '<b>' + f0(x.extra) + '</b>' : '—') + '</td><td>' + obCell + '</td></tr>';
+      }).join('') : '<tr><td colspan="13" class="muted">' + L('لا توجد أصناف بهذه الفلاتر.', 'No items match these filters.') + '</td></tr>') + '</tbody></table></div></div>' +
+      '<p class="muted small">' + L('المطلوب = مبيعات/شهر × الأشهر حتى بداية الموسم + مبيعات/شهر × (1 + الزيادة) × مدة الموسم. الشحنة التي تصل أثناء الموسم تُحسب فقط لمبيعات ما بعد وصولها. «إضافة فوق الخطة» تخصم الطلب المقترح إذا كان سيصل قبل الموسم. الأصناف المجمّدة وبدون مبيعات غير محسوبة.', 'Needed = sales/mo × months until the season + sales/mo × (1 + increase) × season length. A shipment arriving during the season counts only for the sales after it lands. "Extra on top" subtracts the suggested order when it would arrive before the season. Frozen items and items without sales are left out.') + '</p>';
+    return h;
+  }
+  function seasonRefresh() { var w = $('#se-wrap'), se = seasonList().filter(function (x) { return x.id === ssState().sel; })[0]; if (w && se) { w.innerHTML = seasonBody(se); localize(w); } }
+  function exportSeason() {
+    var se = seasonList().filter(function (x) { return x.id === ssState().sel; })[0]; if (!se) return [];
+    var a = [['Season', 'Code', 'Item', 'Brand', 'Supplier', 'Sales/mo', 'Increase %', 'Needed to season end', 'Stock + inbound before', 'Arrives during season', 'Short CTN', 'Suggested order', 'Arrives in time', 'Extra on top', 'Order by', 'Late']];
+    seasonCalc(se).forEach(function (x) { a.push([se.name, x.r.code, x.r.sku.name, x.r.sku.brand || '', x.r.sup, Math.round(x.r.H), x.up, Math.round(x.need), Math.round(x.have), Math.round(x.during), x.short, x.plan, x.planHelps ? 'Yes' : 'No', x.extra, E.dayIso(x.orderBy), x.late ? 'Yes' : '']); });
+    return a;
+  }
+
+  /* ---------- Order calendar + split shipments (2026-12-07) ----------
+     Item order-by date = the day stock + inbound falls to the re-order level (lead time + safety): D0 + (AE − R) × 30.
+     Supplier order date = first day (up to 365) on which the items that reached re-order level need at least minFill of a
+     container, or one of them drops below lead-time cover (would be Urgent). Quantities after today are estimates.
+     Split: an order of ≥ 2 containers that is > 2 containers or > 4 months of sales is suggested as releases of whole
+     containers about 2 months apart (most suppliers accept, owner 2026-12-07); settings.noSplit {supplier: true} opts out. */
+  function calToday() { return Math.max(E.dayNum(todayIso()), E.dayNum(S.settings.date)); }
+  function itemOrderBy(r) { return r.H > 0 && !r.frozen && r.AE !== null ? Math.round(E.dayNum(S.settings.date) + (r.AE - r.R) * 30) : null; }
+  function splitPlan(p, months) {
+    if ((S.settings.noSplit || {})[p.name]) return null;
+    var list = []; for (var i = 0; i < (p.n40 || 0); i++) list.push('40ft'); for (var j = 0; j < (p.n20 || 0); j++) list.push('20ft');
+    var units = list.length;
+    if (units < 2 || !(units > 2 || months > 4)) return null;
+    var n = Math.min(units, Math.max(2, Math.round(months / 2))), gap = months / n, D0 = calToday();
+    var rel = []; for (var k = 0; k < n; k++) rel.push({ day: D0 + Math.round(k * gap * 30), c: [] });
+    list.forEach(function (c, i) { rel[i % n].c.push(c); });
+    return rel.map(function (x) {
+      var n40 = x.c.filter(function (c) { return c === '40ft'; }).length, n20 = x.c.length - n40;
+      return { day: x.day, label: (n40 ? n40 + ' x 40ft' : '') + (n40 && n20 ? ' + ' : '') + (n20 ? n20 + ' x 20ft' : ''), share: x.c.reduce(function (a, c) { return a + (c === '40ft' ? 2 : 1); }, 0) };
+    });
+  }
+  function orderCal() {
+    var D0 = E.dayNum(S.settings.date), Dt = calToday(), mf = N(S.settings.minFill), out = [];
+    D.plan.suppliers.forEach(function (p) {
+      var rows = p.rows.filter(function (r) { return r.H > 0 && !r.frozen; });
+      if (!rows.length) return;
+      var o = { p: p, name: p.name || L('(بدون مورد)', '(no supplier)'), now: p.suggested > 0 };
+      if (o.now) {
+        var obs = rows.filter(function (r) { return r.CE > 0; }).map(itemOrderBy).filter(function (x) { return x !== null; });
+        o.day = Dt; o.late = obs.length ? Math.max(0, Dt - Math.min.apply(null, obs)) : 0;
+        o.qty = p.suggested; o.ctr = p.container; o.items = rows.filter(function (r) { return r.CE > 0; });
+        o.urg = p.critical + p.urgent > 0;
+        var h = 0; rows.forEach(function (r) { h += r.H; }); o.months = h > 0 ? p.suggested / h : 0;
+        o.split = splitPlan(p, o.months);
+      } else {
+        for (var t = 1; t <= 365; t++) {
+          var need = 0, urg = false, trig = [];
+          rows.forEach(function (r) { var pos = r.pos - r.H * t / 30; if (pos < r.H * r.R) { trig.push({ r: r, q: Math.max(0, r.H * r.AH - pos) }); need += r.AQ > 0 ? Math.max(0, r.H * r.AH - pos) / r.AQ : mf; if (pos < r.H * r.G) urg = true; } });
+          if (trig.length && (urg || mf <= 0 || need >= mf - 1e-9)) { o.day = D0 + t; o.urg = urg; o.items = trig.map(function (x) { return x.r; }); o.qty = trig.reduce(function (a, x) { return a + (x.r.E > 0 ? Math.ceil(x.q / x.r.E) * x.r.E : Math.ceil(x.q)); }, 0); o.ctr = need; break; }
+        }
+        if (o.day === undefined) return;
+        o.late = Math.max(0, Dt - o.day); if (o.day <= Dt) { o.day = Dt; o.due = true; }
+      }
+      var v = 0, lt = 0, n = 0;
+      (o.items || []).forEach(function (r) { var u = unitCost(r.code); var q = o.now ? r.CE : Math.max(0, r.H * r.AH - (r.pos - r.H * (o.day - o.late - D0) / 30)); if (u.v !== null) v += q * u.v; lt += r.G; n++; });
+      o.go = o.now || !!o.due; o.value = v; o.arrive = o.day + Math.round((n ? lt / n : 0) * 30);
+      out.push(o);
+    });
+    return out.sort(function (a, b) { return a.day - b.day || (b.urg ? 1 : 0) - (a.urg ? 1 : 0); });
+  }
+  function calHomeCard() {
+    var D0 = calToday(), list = orderCal().filter(function (o) { return o.day - D0 <= 14; });
+    if (!list.length) return '';
+    return '<a class="card" href="#calendar" style="display:block;text-decoration:none;color:inherit"><div class="body"><b>' + L('طلبات خلال 14 يوماً', 'Orders due within 14 days') + '</b> <span class="muted small">' + list.length + L(' مورد', ' suppliers') + '</span><div class="muted small" style="margin-top:4px">' +
+      list.slice(0, 8).map(function (o) { return esc(o.name) + ' <span class="num">' + (o.now || o.due ? L('الآن', 'now') : E.dayIso(o.day)) + '</span>'; }).join(' · ') + '</div></div></a>';
+  }
+  VIEW.calendar = function () {
+    if (!D.plan.rows.length) return emptyStart();
+    var D0 = calToday(), list = orderCal(), canEd = S.canWrite, Ds = E.dayNum(S.settings.date);
+    var h = '<div class="head"><div><h1>' + L('تقويم الطلبات', 'Order calendar') + '</h1><p>' + L('موعد الطلب القادم لكل مورد: اليوم الذي تصل فيه أصنافه لنقطة إعادة الطلب (مدة التوريد + مخزون الأمان) وتحتاج ', 'Next order date for each supplier: the day its items reach the re-order point (lead time + safety) and need at least ') + '<b class="num">' + pct(N(S.settings.minFill), 0) + '</b>' + L(' من حاوية على الأقل، أو أبكر إذا صار صنف عاجلاً. الكميات بعد اليوم تقديرية.', ' of a container, or earlier if an item becomes urgent. Quantities after today are estimates.') + ' ' + L('التواريخ محسوبة من اليوم ', 'Dates are counted from today ') + '<b class="num">' + E.dayIso(D0) + '</b>' + (Ds < D0 ? L(' والمخزون من ملف ', '; stock is from the file dated ') + '<b class="num">' + esc(S.settings.date) + '</b>' + L(' (خُصمت مبيعات الأيام بينهما تقديرياً).', ' (sales in between are deducted as an estimate).') : '.') + '</p></div>' + (S.dl ? '<div class="actions"><button class="btn" data-act="cal-export">' + L('تصدير Excel', 'Export Excel') + '</button></div>' : '') + '</div>';
+    var c = function (f) { return list.filter(f).length; };
+    var cash = function (days) { var v = 0; list.forEach(function (o) { if (o.day - D0 <= days) v += o.value; }); return v; };
+    h += '<div class="tiles">' +
+      tile(L('اطلب الآن', 'Order now'), f0(c(function (o) { return o.go; })), L('مورد · منها ', 'suppliers · ') + c(function (o) { return o.go && o.late > 0; }) + L(' متأخر', ' late'), c(function (o) { return o.go; }) ? 'urg' : '') +
+      tile(L('خلال 30 يوماً', 'Within 30 days'), f0(c(function (o) { return !o.go && o.day - D0 <= 30; })), L('مورد', 'suppliers'), '') +
+      tile(L('خلال 90 يوماً', 'Within 90 days'), f0(c(function (o) { return !o.go && o.day - D0 <= 90; })), L('مورد', 'suppliers'), '') +
+      tile(L('قيمة الطلبات خلال 30 يوماً', 'Order value, 30 days'), f0(cash(30)), L('ر.س تقريباً بالتكلفة الواصلة', 'SAR approx. at landed cost'), 'acc') +
+      tile(L('قيمة الطلبات خلال 90 يوماً', 'Order value, 90 days'), f0(cash(90)), L('ر.س تقريباً', 'SAR approx.'), '') + '</div>';
+    h += '<div class="card"><div class="scroll"><table><thead><tr><th>' + L('المورد', 'Supplier') + '</th><th>' + L('موعد الطلب', 'Order date') + '</th><th class="n">' + L('بعد (يوم)', 'In (days)') + '</th><th class="n">' + L('أصناف', 'Items') + '</th><th class="n">' + L('الكمية CTN', 'Qty CTN') + '</th><th>' + L('الحاويات', 'Containers') + '</th><th class="n">' + L('القيمة ر.س', 'Value SAR') + '</th><th>' + L('الوصول المتوقع', 'Expected arrival') + '</th><th>' + L('اقتراح التقسيم', 'Split suggestion') + '</th></tr></thead><tbody>' +
+      (list.length ? list.map(function (o) {
+        var d = o.day - D0, when = o.go ? (o.late > 0 ? '<span class="tag bad">' + L('متأخر ', 'late ') + o.late + L(' يوم', ' d') + '</span>' : '<span class="tag warn">' + L('الآن', 'now') + '</span>') : (d <= 14 ? '<span class="tag warn num">' + E.dayIso(o.day) + '</span>' : '<span class="num">' + E.dayIso(o.day) + '</span>');
+        var ctr = o.now ? esc(o.ctr) : '<span class="muted">≈ ' + f1(o.ctr) + L(' حاوية', ' ctr') + '</span>';
+        var sp = '—';
+        if (o.now && o.split) sp = '<div class="small">' + L('قسّم على ', 'Split into ') + o.split.length + L(' دفعات:', ' releases:') + '</div>' + o.split.map(function (x, i) { return '<div class="small num">' + (i === 0 ? L('الآن', 'now') : E.dayIso(x.day)) + ' · ' + esc(x.label) + '</div>'; }).join('');
+        else if (o.now && (S.settings.noSplit || {})[o.p.name]) sp = '<span class="muted small">' + L('المورد لا يقبل التقسيم', 'Supplier does not split') + '</span>';
+        if (o.now && canEd && o.p.units >= 2) sp += '<label class="small" style="display:block;margin-top:4px"><input type="checkbox" data-nosplit="' + esc(o.p.name) + '"' + ((S.settings.noSplit || {})[o.p.name] ? ' checked' : '') + '> ' + L('لا يقبل التقسيم', 'No split') + '</label>';
+        return '<tr' + (o.urg ? ' style="box-shadow:inset 3px 0 0 var(--urg)"' : '') + '><td><b>' + esc(o.name) + '</b>' + (o.urg && !o.go ? ' <span class="tag warn">' + L('عاجل', 'urgent') + '</span>' : '') + '</td><td>' + when + '</td><td class="n">' + (o.go ? 0 : d) + '</td><td class="n" title="' + esc((o.items || []).map(function (r) { return r.code; }).join(', ')) + '">' + (o.items || []).length + '</td><td class="n">' + (o.now ? '' : '≈ ') + f0(o.qty) + '</td><td>' + ctr + '</td><td class="n">' + (o.value ? f0(o.value) : '—') + '</td><td class="num">' + E.dayIso(o.arrive) + '</td><td>' + sp + '</td></tr>';
+      }).join('') : '<tr><td colspan="9" class="muted">' + L('لا توجد طلبات متوقعة خلال سنة.', 'No orders expected within a year.') + '</td></tr>') + '</tbody></table></div></div>' +
+      '<p class="muted small">' + L('التقسيم يُقترح للطلب من حاويتين فأكثر إذا كان أكثر من حاويتين أو يغطي أكثر من 4 أشهر: دفعات بحاويات كاملة كل شهرين تقريباً بنفس أمر الشراء والسعر. القيمة من آخر تكلفة واصلة معروفة لكل صنف (أو تقديرية).', 'A split is suggested for orders of 2+ containers that are more than 2 containers or cover more than 4 months: whole-container releases about 2 months apart on the same PO and price. Value uses each item\'s latest known landed cost (or estimate).') + '</p>';
+    return h;
+  };
+  function exportCal() {
+    var a = [['Supplier', 'Order date', 'Now', 'Late days', 'Items', 'Qty CTN (est. if future)', 'Containers', 'Value SAR', 'Expected arrival', 'Split']];
+    orderCal().forEach(function (o) { a.push([o.name, E.dayIso(o.day), o.now ? 'Yes' : '', o.late || '', (o.items || []).map(function (r) { return r.code; }).join(' '), Math.round(o.qty), o.now ? o.ctr : Math.round(o.ctr * 100) / 100, Math.round(o.value), E.dayIso(o.arrive), o.split ? o.split.map(function (x) { return E.dayIso(x.day) + ' ' + x.label; }).join(' | ') : '']); });
+    return a;
+  }
+
+  /* ---------- Dashboard: stock value + product KPIs (2026-12-07) ----------
+     Unit cost: FIFO cost from received shipments; otherwise the latest estimated cost (priced shipment not yet arrived). */
+  function unitCost(code) {
+    var c = D.cost[code]; if (!c) return { v: null, src: null };
+    if (c.stockCost !== null && c.stockCost !== undefined) return { v: c.stockCost, src: 'rec' };
+    var est = c.hist.filter(function (x) { return !x.rec && x.perCtn > 0; });
+    return est.length ? { v: est[est.length - 1].perCtn, src: 'est' } : { v: null, src: null };
+  }
+  function kpiRows() {
+    var ms = monthsBack(S.settings.date, 6), cov = salesMonths(), last = ms.slice(3), prev = ms.slice(0, 3);
+    var sum = function (k, list) { var t = 0, n = 0; list.forEach(function (m) { if ((k.sales || {})[m] !== undefined || cov[m]) { t += N((k.sales || {})[m]); n++; } }); return n ? t / n : null; };
+    var rows = D.plan.rows.map(function (r) {
+      var k = r.sku, u = unitCost(r.code), stock = Math.max(0, r.F), od = k.outDays || {};
+      var l3 = sum(k, last), p3 = sum(k, prev), outD = last.reduce(function (a, m) { return a + N(od[m]); }, 0);
+      var o = { r: r, code: r.code, k: k, cost: u.v, src: u.src, stock: stock, val: u.v !== null ? stock * u.v : null, H: r.H,
+        cover: r.H > 0 ? stock / r.H : null, l3: l3, p3: p3, trend: l3 !== null && p3 > 0 ? l3 / p3 - 1 : null,
+        outD: outD, lost: r.H / 30 * outD, br: { ruh: Math.max(0, N(k.ruh)), jed: Math.max(0, N(k.jed)), dam: Math.max(0, N(k.dam)) } };
+      o.lostVal = u.v !== null ? o.lost * u.v : null;
+      o.salesVal = u.v !== null ? r.H * u.v : null;
+      o.dead = stock > 0 && l3 !== null && !(l3 > 0) && !k.frozen;   // only when sales reports cover those months
+      o.over = !o.dead && o.cover !== null && o.cover > 6;
+      o.overVal = o.over && u.v !== null ? (stock - 6 * r.H) * u.v : 0;
+      return o;
+    });
+    var ranked = rows.filter(function (x) { return x.salesVal > 0; }).sort(function (a, b) { return b.salesVal - a.salesVal; });
+    var tot = ranked.reduce(function (a, x) { return a + x.salesVal; }, 0), run = 0;
+    ranked.forEach(function (x) { run += x.salesVal; var before = (run - x.salesVal) / tot; x.abc = before < 0.8 ? 'A' : before < 0.95 ? 'B' : 'C'; });
+    rows.forEach(function (x) { if (!x.abc) x.abc = x.H > 0 ? '—' : '—'; });
+    return rows;
+  }
+  function dbState() { return S.dbf || (S.dbf = { q: '', brand: '*', sup: '*', abc: '', flag: '', sort: 'val' }); }
+  function hbars(items, fmtV, color) {
+    var max = Math.max.apply(null, items.map(function (x) { return x.v; }).concat([1]));
+    return '<div style="display:grid;gap:6px">' + items.map(function (x) {
+      return '<div style="display:grid;grid-template-columns:minmax(90px,150px) 1fr auto;gap:8px;align-items:center;font-size:13px"><span class="item-name" title="' + esc(x.k) + '">' + esc(x.k || '—') + '</span>' +
+        '<span style="background:var(--sunken);border-radius:6px;height:14px;overflow:hidden"><i style="display:block;height:100%;width:' + Math.max(1, x.v / max * 100) + '%;background:' + (x.c || color || 'var(--accent)') + ';border-radius:6px"></i></span><span class="num" style="min-width:70px;text-align:end">' + fmtV(x) + '</span></div>';
+    }).join('') + '</div>';
+  }
+  VIEW.dashboard = function () {
+    if (!D.plan.rows.length) return emptyStart();
+    var rows = kpiRows(), T = { val: 0, rec: 0, est: 0, noCost: 0, noCostCtn: 0, over: 0, dead: 0, deadN: 0, lost: 0, inb: 0 };
+    rows.forEach(function (x) {
+      if (x.val !== null) { T.val += x.val; if (x.src === 'rec') T.rec += x.val; else T.est += x.val; } else if (x.stock > 0) { T.noCost++; T.noCostCtn += x.stock; }
+      T.over += x.overVal; if (x.dead && x.val !== null) T.dead += x.val; if (x.dead) T.deadN++; if (x.lostVal) T.lost += x.lostVal;
+    });
+    S.shipments.forEach(function (s) { if (onOrder(s) && D.landed[s.id]) T.inb += D.landed[s.id].totals.landed; });
+    var h = '<div class="head"><div><h1>' + L('لوحة المؤشرات', 'Dashboard') + '</h1><p>' + L('قيمة المخزون بالتكلفة الواصلة ومؤشرات الأصناف. التكلفة من الشحنات المستلمة، وإن لم توجد فآخر تكلفة تقديرية من شحنة لم تصل. المخزون بتاريخ ', 'Stock value at landed cost and product KPIs. Cost comes from received shipments, otherwise the latest estimated cost from a shipment not yet arrived. Stock dated ') + '<b class="num">' + esc(S.settings.date) + '</b></p></div><div class="actions">' + (S.dl ? '<button class="btn" data-act="db-export">' + L('تصدير Excel', 'Export Excel') + '</button>' : '') + '</div></div>';
+    h += '<div class="tiles">' +
+      tile(L('قيمة المخزون', 'Stock value'), f0(T.val), L('ر.س · مستلمة ', 'SAR · received ') + f0(T.rec) + L(' · تقديرية ', ' · estimated ') + f0(T.est), 'acc') +
+      tile(L('وارد بالطريق', 'Inbound value'), f0(T.inb), L('ر.س تكلفة واصلة للأوامر المفتوحة', 'SAR landed, open POs'), '') +
+      tile(L('مخزون زائد (فوق 6 أشهر)', 'Overstock (above 6 mo)'), f0(T.over), L('ر.س قيمة الكمية فوق 6 أشهر تغطية', 'SAR value of stock beyond 6 months'), T.over ? 'urg' : '') +
+      tile(L('مخزون راكد', 'Dead stock'), f0(T.dead), T.deadN + L(' صنف بلا مبيعات آخر 3 أشهر', ' items with no sales in 3 months'), T.deadN ? 'crit' : '') +
+      tile(L('مبيعات ضائعة (تقدير)', 'Lost sales (est.)'), f0(T.lost), L('ر.س بالتكلفة بسبب النفاد آخر 3 أشهر', 'SAR at cost from stock-outs, last 3 months'), T.lost ? 'urg' : '') +
+      tile(L('أصناف بمخزون بلا تكلفة', 'In stock, no cost'), f0(T.noCost), f0(T.noCostCtn) + L(' كرتون غير محسوب في القيمة', ' CTN not in the value'), T.noCost ? 'urg' : '') + '</div>';
+    var group = function (key) { var o = {}; rows.forEach(function (x) { if (x.val === null) return; var k = key(x); o[k] = (o[k] || 0) + x.val; }); return Object.keys(o).map(function (k) { return { k: k, v: o[k] }; }).sort(function (a, b) { return b.v - a.v; }); };
+    var bySup = group(function (x) { return String(x.r.sup || ''); }), byBrand = group(function (x) { return String(x.k.brand || ''); });
+    var byBr = [['ruh', L('الرياض', 'Riyadh')], ['jed', L('جدة', 'Jeddah')], ['dam', L('الدمام', 'Dammam')]].map(function (b) { var v = 0; rows.forEach(function (x) { if (x.cost !== null) v += x.br[b[0]] * x.cost; }); return { k: b[1], v: v }; });
+    var buckets = [[L('أقل من شهر', 'Under 1 mo'), 0, 1, 'var(--crit)'], [L('1–2 شهر', '1–2 mo'), 1, 2, 'var(--urg)'], [L('2–3 أشهر', '2–3 mo'), 2, 3, 'var(--next)'], [L('3–6 أشهر', '3–6 mo'), 3, 6, 'var(--ok)'], [L('أكثر من 6 أشهر', 'Over 6 mo'), 6, 1e9, 'var(--hold)']].map(function (b) {
+      var v = 0, n = 0; rows.forEach(function (x) { if (x.val !== null && x.cover !== null && x.cover >= b[1] && x.cover < b[2]) { v += x.val; n++; } }); return { k: b[0], v: v, n: n, c: b[3] };
+    });
+    var dv = 0, dn = 0; rows.forEach(function (x) { if (x.val !== null && x.cover === null) { dv += x.val; dn++; } }); buckets.push({ k: L('بلا مبيعات', 'No sales'), v: dv, n: dn, c: 'var(--muted)' });
+    var money = function (x) { return f0(x.v); }, share = function (x) { return f0(x.v) + ' · ' + pct(T.val ? x.v / T.val : null, 0); };
+    h += '<div class="home2"><div class="card"><header><h2>' + L('القيمة حسب المورد', 'Value by supplier') + '</h2></header><div class="body">' + hbars(bySup.slice(0, 12), share) + '</div></div>' +
+      '<div class="card"><header><h2>' + L('القيمة حسب البراند', 'Value by brand') + '</h2></header><div class="body">' + hbars(byBrand.slice(0, 12), share, 'var(--next)') + '</div></div></div>';
+    h += '<div class="home2"><div class="card"><header><h2>' + L('القيمة حسب الفرع', 'Value by branch') + '</h2></header><div class="body">' + hbars(byBr, share, 'var(--ok)') + '</div></div>' +
+      '<div class="card"><header><h2>' + L('القيمة حسب أشهر التغطية', 'Value by months of cover') + '</h2></header><div class="body">' + hbars(buckets, function (x) { return f0(x.v) + ' · ' + x.n; }) + '</div></div></div>';
+    var abc = ['A', 'B', 'C'].map(function (c) { var n = 0, v = 0, sv = 0; rows.forEach(function (x) { if (x.abc === c) { n++; v += x.val || 0; sv += x.salesVal || 0; } }); return { c: c, n: n, v: v, sv: sv }; });
+    h += '<div class="card"><header><h2>' + L('تصنيف ABC', 'ABC classification') + '</h2><span class="muted small">' + L('حسب قيمة المبيعات الشهرية بالتكلفة: A = أول 80%، B = حتى 95%، C = الباقي', 'By monthly sales value at cost: A = first 80%, B = up to 95%, C = the rest') + '</span></header><div class="scroll"><table><thead><tr><th>' + L('الفئة', 'Class') + '</th><th class="n">' + L('أصناف', 'Items') + '</th><th class="n">' + L('مبيعات/شهر ر.س', 'Sales/mo SAR') + '</th><th class="n">' + L('قيمة المخزون', 'Stock value') + '</th><th class="n">' + L('أشهر تغطية بالقيمة', 'Months of cover by value') + '</th></tr></thead><tbody>' +
+      abc.map(function (a) { return '<tr class="click" data-act="db-abc" data-v="' + a.c + '"><td><b>' + a.c + '</b></td><td class="n">' + a.n + '</td><td class="n">' + f0(a.sv) + '</td><td class="n">' + f0(a.v) + '</td><td class="n">' + (a.sv ? f1(a.v / a.sv) : '—') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+    h += dbFilters(rows) + '<div id="db-wrap">' + dbTable(rows) + '</div>';
+    return h;
+  };
+  function dbFilters(rows) {
+    var st = dbState(), b = {}, s = {}; rows.forEach(function (x) { b[String(x.k.brand || '')] = 1; s[String(x.r.sup || '')] = 1; });
+    var opt = function (o, v) { return Object.keys(o).sort().map(function (k) { return '<option value="' + esc(k) + '"' + (v === k ? ' selected' : '') + '>' + esc(k || '—') + '</option>'; }).join(''); };
+    var sel = function (key, list) { return '<div class="field" style="flex:0 1 180px"><select data-dbf="' + key + '">' + list.map(function (o) { return '<option value="' + o[0] + '"' + (st[key] === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'; };
+    return '<h2 style="margin:20px 0 10px">' + L('مؤشرات الأصناف', 'Product KPIs') + '</h2><div class="filters"><div class="field" style="flex:1 1 200px"><input type="search" data-dbf="q" placeholder="' + L('ابحث بالكود أو الاسم', 'Search by code or name') + '" value="' + esc(st.q) + '"></div>' +
+      '<div class="field" style="flex:0 1 170px"><select data-dbf="brand"><option value="*">' + L('كل البراندات', 'All brands') + '</option>' + opt(b, st.brand) + '</select></div>' +
+      '<div class="field" style="flex:0 1 170px"><select data-dbf="sup"><option value="*">' + L('كل الموردين', 'All suppliers') + '</option>' + opt(s, st.sup) + '</select></div>' +
+      sel('abc', [['', L('كل الفئات', 'All classes')], ['A', 'A'], ['B', 'B'], ['C', 'C']]) +
+      sel('flag', [['', L('كل الأصناف', 'All items')], ['dead', L('راكد', 'Dead stock')], ['over', L('مخزون زائد', 'Overstock')], ['out', L('نفد آخر 3 أشهر', 'Out of stock in 3 months')], ['down', L('مبيعات نازلة', 'Sales falling')], ['up', L('مبيعات صاعدة', 'Sales rising')], ['nocost', L('بلا تكلفة', 'No cost')]]) +
+      sel('sort', [['val', L('ترتيب: قيمة المخزون', 'Sort: stock value')], ['sales', L('ترتيب: المبيعات', 'Sort: sales')], ['cover', L('ترتيب: التغطية', 'Sort: cover')], ['trend', L('ترتيب: الاتجاه', 'Sort: trend')], ['lost', L('ترتيب: المبيعات الضائعة', 'Sort: lost sales')]]) + '</div>';
+  }
+  function dbFiltered(rows) {
+    var st = dbState(), q = st.q.trim().toLowerCase();
+    var list = rows.filter(function (x) {
+      if (q && (x.code + ' ' + (x.k.name || '')).toLowerCase().indexOf(q) < 0) return false;
+      if (st.brand !== '*' && String(x.k.brand || '') !== st.brand) return false;
+      if (st.sup !== '*' && String(x.r.sup || '') !== st.sup) return false;
+      if (st.abc && x.abc !== st.abc) return false;
+      if (st.flag === 'dead' && !x.dead) return false;
+      if (st.flag === 'over' && !x.over) return false;
+      if (st.flag === 'out' && !(x.outD > 0)) return false;
+      if (st.flag === 'down' && !(x.trend < -0.15)) return false;
+      if (st.flag === 'up' && !(x.trend > 0.15)) return false;
+      if (st.flag === 'nocost' && !(x.cost === null && x.stock > 0)) return false;
+      return true;
+    });
+    var key = { val: function (x) { return x.val || 0; }, sales: function (x) { return x.salesVal || x.H; }, cover: function (x) { return x.cover === null ? 1e9 : x.cover; }, trend: function (x) { return x.trend === null ? -1e9 : x.trend; }, lost: function (x) { return x.lostVal || x.lost; } }[st.sort] || function (x) { return x.val || 0; };
+    return list.sort(function (a, b) { return key(b) - key(a); });
+  }
+  function dbTable(rows) {
+    var list = dbFiltered(rows || kpiRows());
+    var tg = function (x) { return (x.dead ? '<span class="tag bad">' + L('راكد', 'dead') + '</span> ' : '') + (x.over ? '<span class="tag warn">' + L('زائد', 'over') + '</span> ' : '') + (x.outD >= 5 ? '<span class="tag warn">' + L('نفد ', 'out ') + x.outD + L(' يوم', 'd') + '</span> ' : '') + (x.src === 'est' ? '<span class="tag">' + L('تكلفة تقديرية', 'est. cost') + '</span>' : '') + (x.cost === null && x.stock > 0 ? '<span class="tag warn">' + L('بلا تكلفة', 'no cost') + '</span>' : ''); };
+    return '<div class="card"><div class="scroll"><table><thead><tr><th>' + L('الكود', 'Code') + '</th><th>' + L('الصنف', 'Item') + '</th><th>' + L('البراند', 'Brand') + '</th><th>ABC</th><th class="n">' + L('المخزون CTN', 'Stock CTN') + '</th><th class="n">' + L('التكلفة/كرتون', 'Cost / CTN') + '</th><th class="n">' + L('القيمة ر.س', 'Value SAR') + '</th>' +
+      '<th class="n">' + L('مبيعات/شهر', 'Sales/mo') + '</th><th class="n">' + L('التغطية (شهر)', 'Cover (mo)') + '</th><th class="n">' + L('الاتجاه', 'Trend') + '</th><th class="n">' + L('أيام نفاد (3 أشهر)', 'Days out (3 mo)') + '</th><th class="n">' + L('ضائع CTN', 'Lost CTN') + '</th><th>' + L('ملاحظات', 'Flags') + '</th></tr></thead><tbody>' +
+      (list.length ? list.map(function (x) {
+        var tr = x.trend === null ? '—' : '<span style="color:' + (x.trend < -0.15 ? 'var(--crit)' : x.trend > 0.15 ? 'var(--ok)' : 'inherit') + '">' + (x.trend > 0 ? '+' : '') + pct(x.trend, 0) + '</span>';
+        return '<tr class="click" data-act="open-sku" data-v="' + esc(x.code) + '"><td class="num">' + esc(x.code) + '</td><td><div class="item-name">' + esc(x.k.name) + '</div></td><td>' + esc(x.k.brand || '') + '</td><td><b>' + esc(x.abc) + '</b></td><td class="n">' + f0(x.stock) + '</td>' +
+          '<td class="n">' + (x.cost === null ? '—' : f2(x.cost)) + '</td><td class="n">' + (x.val === null ? '—' : f0(x.val)) + '</td><td class="n">' + f0(x.H) + '</td><td class="n">' + (x.cover === null ? '—' : f1(x.cover)) + '</td><td class="n">' + tr + '</td>' +
+          '<td class="n">' + (x.outD ? x.outD : '—') + '</td><td class="n">' + (x.lost >= 0.5 ? f0(x.lost) : '—') + '</td><td>' + tg(x) + '</td></tr>';
+      }).join('') : '<tr><td colspan="13" class="muted">' + L('لا توجد أصناف بهذه الفلاتر.', 'No items match these filters.') + '</td></tr>') + '</tbody></table></div></div>' +
+      '<p class="muted small">' + L('الاتجاه = متوسط آخر 3 أشهر مقابل الـ 3 أشهر قبلها. أيام النفاد مقدّرة من فجوات المبيعات اليومية. المبيعات الضائعة = مبيعات اليوم × أيام النفاد. المخزون الراكد = مخزون بلا مبيعات آخر 3 أشهر. الزائد = تغطية أكثر من 6 أشهر.', 'Trend = last 3 months\' average against the 3 months before. Days out are estimated from gaps in daily sales. Lost sales = daily sales × days out. Dead = stock with no sales in the last 3 months. Over = more than 6 months of cover.') + '</p>';
+  }
+  function dbRefresh() { var w = $('#db-wrap'); if (w) { w.innerHTML = dbTable(); localize(w); } }
+  function exportDashboard() {
+    var a = [['Code', 'Item', 'Brand', 'Supplier', 'ABC', 'Stock CTN', 'Riyadh', 'Jeddah', 'Dammam', 'Cost / CTN', 'Cost source', 'Value SAR', 'Sales/mo', 'Sales value/mo', 'Cover (mo)', 'Last 3 mo avg', 'Prev 3 mo avg', 'Trend', 'Days out (3 mo)', 'Lost CTN', 'Lost value', 'Dead', 'Overstock', 'Overstock value']];
+    dbFiltered(kpiRows()).forEach(function (x) { a.push([x.code, x.k.name, x.k.brand || '', x.r.sup, x.abc, x.stock, x.br.ruh, x.br.jed, x.br.dam, x.cost, x.src === 'rec' ? 'received' : x.src === 'est' ? 'estimated' : '', x.val, x.H, x.salesVal, x.cover, x.l3, x.p3, x.trend, x.outD, x.lost, x.lostVal, x.dead ? 'Yes' : '', x.over ? 'Yes' : '', x.overVal]); });
+    return a;
+  }
   function roleName(r) { return r === 'admin' ? L('أدمن', 'Admin') : r === 'manager' ? L('مدير مشتريات', 'Purchasing manager') : r === 'operations' ? L('العمليات', 'Operations') : L('عرض فقط', 'View only'); }
   /* Pages per role (owner 2026-12-03). Operations: transfers, sales, stock (view only) and packaging (can edit). Manager: all but transfers and packaging. */
-  var ROLE_VIEWS = { operations: ['transfers', 'sales', 'stock', 'packaging'], manager: ['home', 'plan', 'orders', 'suppliers', 'payments', 'unit-costs', 'sales', 'stock', 'setup'] };
+  var ROLE_VIEWS = { operations: ['transfers', 'sales', 'stock', 'packaging'], manager: ['home', 'plan', 'calendar', 'seasons', 'orders', 'suppliers', 'payments', 'unit-costs', 'sales', 'stock', 'setup'] };
   /* Operations may edit only barcode / TI / HI (Packaging page); the database enforces the same (sak_guard_ops). */
   function canPack() { return S.canWrite || (S.platWrite && S.role === 'operations'); }
-  function canSee(v) { var a = ROLE_VIEWS[S.role]; return !a || a.indexOf(v) >= 0; }
+  var ADMIN_ONLY = { dashboard: 1 };   // owner 2026-12-07: dashboard for admin only
+  function canSee(v) { if (ADMIN_ONLY[v] && S.role !== 'admin') return false; var a = ROLE_VIEWS[S.role]; return !a || a.indexOf(v) >= 0; }
   function homeView() { var a = ROLE_VIEWS[S.role]; return a && a.indexOf('home') < 0 ? a[0] : 'home'; }
   function applyRole() {
     S.role = S.isOwner ? 'admin' : !S.user ? 'admin' : (S.uid && S.roles[S.uid]) || 'none';
@@ -1805,6 +2166,8 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     h += pipeline();
     h += coverChart();
     h += todoCard();
+    h += calHomeCard();
+    h += seasonHomeCard();
     h += '<div class="tiles">' +
       tile('الأصناف', f0(total), 'صنف في الخطة', '') +
       tile('حرج', f0(sum[0].skus), 'يحتاج إجراء فوري', 'crit') +
@@ -2000,6 +2363,12 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     return h;
   };
   function supplierAction(s) {
+    var wr = (s.rows || []).filter(function (r) { return r.fillWait; });
+    if (s.units === 0 && wr.length) {
+      var nc = Math.round(wr[0].supNeedC * 100), mf = Math.round(N(S.settings.minFill) * 100);
+      return LANG === 'en' ? 'Wait – ' + wr.length + ' SKU(s) at re-order point need only ' + nc + '% of a container (minimum ' + mf + '%): add to the next order'
+        : 'انتظر – ' + wr.length + ' صنف عند نقطة إعادة الطلب تحتاج ' + nc + '% فقط من حاوية (الحد الأدنى ' + mf + '%): أضفها للطلب القادم';
+    }
     if (LANG === 'en') {
       if (s.units === 0) return s.critical + s.urgent > 0 ? 'No PO – inbound covers the gap: expedite / receive' : 'No PO – all SKUs above re-order point';
       var e = 'Ship ' + s.container + (s.fill < 0.95 ? ' – ' + pct(s.fill) + ' full (cannot fill within ceiling)' : ' – full');
@@ -2257,7 +2626,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
         '<datalist id="dl-sku">' + S.skus.map(function (k) { return '<option value="' + esc(k.code) + '">' + esc(k.name) + '</option>'; }).join('') + '</datalist></div>';
     }
     if (tab === 'costs') {
-      h += '<div class="card"><header><h2>' + L('مصاريف الشحنة', 'Shipment costs') + '</h2><div class="actions">' + (S.canWrite ? '<button class="btn sm" data-act="add-cost">' + L('إضافة مصروف', 'Add cost') + '</button>' : '') + '</div></header><div class="scroll"><table><thead><tr><th>' + L('البند', 'Cost item') + '</th><th class="n">' + L('المبلغ', 'Amount') + '</th><th>' + L('العملة', 'Currency') + '</th><th>' + L('طريقة التوزيع', 'Allocation basis') + '</th><th>' + L('ضمن القيمة الجمركية CIF', 'In customs value (CIF)') + '</th><th class="n">' + L('بالريال', 'In SAR') + '</th><th></th></tr></thead><tbody>' +
+      h += '<div class="card"><header><h2>' + L('مصاريف الشحنة', 'Shipment costs') + '</h2><div class="actions">' + (S.canWrite ? '<button class="btn sm" data-act="add-cost">' + L('إضافة مصروف', 'Add cost') + '</button>' : '') + '</div></header><div class="scroll"><table><thead><tr><th>' + L('البند', 'Cost item') + '</th><th class="n">' + L('المبلغ', 'Amount') + '</th><th>' + L('العملة', 'Currency') + '</th><th>' + L('طريقة التوزيع', 'Allocation basis') + '</th><th>' + L('شحن وتأمين', 'Freight & insurance') + '</th><th class="n">' + L('بالريال', 'In SAR') + '</th><th></th></tr></thead><tbody>' +
         d.costs.map(function (c, i) {
           return '<tr><td><input type="text" id="c-name-' + i + '" data-c="name" data-i="' + i + '" value="' + esc(c.name) + '" style="width:230px"' + ro + '></td>' +
             '<td><input type="number" id="c-amt-' + i + '" data-c="amount" data-i="' + i + '" min="0" step="0.01" value="' + esc(c.amount === null || c.amount === undefined ? '' : c.amount) + '"' + ro + '></td>' +
@@ -2268,7 +2637,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
         }).join('') + '</tbody></table></div><div class="body"><div class="grid wide">' +
         fld(L('الرسوم الجمركية المدفوعة فعلياً (ر.س)', 'Customs duty actually paid (SAR)'), '<input type="number" id="e-duty" data-e="dutyActual" data-num="1" min="0" step="0.01" placeholder="' + L('اتركه فارغاً للحساب من النسب', 'Leave empty to calculate from rates') + '" value="' + esc(d.dutyActual === null || d.dutyActual === undefined ? '' : d.dutyActual) + '"' + ro + '>') +
         fld(L('ضريبة القيمة المضافة عند الاستيراد %', 'Import VAT %'), '<input type="number" id="e-vat" data-e="vatPct" data-num="1" min="0" step="0.5" value="' + esc(d.vatPct === null ? '' : d.vatPct) + '"' + ro + '>') +
-        '</div><p class="muted small" style="margin:10px 0 0">' + L('الجمرك يُحسب على القيمة CIF (البضاعة + البنود المؤشَّرة). عند إدخال المبلغ المدفوع فعلياً يُوزَّع على الأصناف بنسبة جمركها المقدَّر. الضريبة تظهر منفصلة ولا تدخل في التكلفة لأنها قابلة للاسترداد.', 'Duty is calculated on CIF value (goods + ticked items). An actual paid amount is split across SKUs in proportion to their estimated duty. VAT is shown separately and excluded from cost because it is recoverable.') + '</p></div></div>';
+        '</div><p class="muted small" style="margin:10px 0 0">' + L('الجمرك يُحسب على قيمة البضاعة فقط (بدون الشحن والتأمين وباقي المصاريف). عند إدخال المبلغ المدفوع فعلياً يُوزَّع على الأصناف بنسبة جمركها المقدَّر. الضريبة تظهر منفصلة ولا تدخل في التكلفة لأنها قابلة للاسترداد.', 'Duty is calculated on the goods value only (freight, insurance and other costs are not included). An actual paid amount is split across SKUs in proportion to their estimated duty. VAT is shown separately and excluded from cost because it is recoverable.') + '</p></div></div>';
     }
     if (tab === 'ship') {
       h += '<div class="card"><header><h2>' + L('الشحن والتتبع', 'Shipping & tracking') + '</h2></header><div class="body"><div class="grid">' +
@@ -2381,7 +2750,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       if (el) { el.hidden = !(c.fallback && c.amountSar > 0); el.textContent = L('وُزّع ', 'Split: ') + BASIS[c.basisUsed]; }
     });
     var ctr = N(d.containers), cap = T.share;
-    var parts = [['قيمة البضاعة', T.goods, 'var(--accent)'], ['شحن وتأمين (CIF)', T.cifAdd, 'var(--next)'], ['الرسوم الجمركية', T.duty, 'var(--urg)'], ['مصاريف أخرى', T.other, 'var(--hold)']];
+    var parts = [['قيمة البضاعة', T.goods, 'var(--accent)'], ['شحن وتأمين', T.cifAdd, 'var(--next)'], ['الرسوم الجمركية', T.duty, 'var(--urg)'], ['مصاريف أخرى', T.other, 'var(--hold)']];
     var s = '<div class="bar" style="margin-bottom:10px">' + parts.map(function (p) { return p[1] > 0 ? '<i style="--c:' + p[2] + ';flex:' + p[1] + '"></i>' : ''; }).join('') + '</div>' +
       '<div class="sum-row"><span>قيمة البضاعة <span class="muted num">' + f0(T.goodsFx) + ' ' + esc(d.currency || '') + '</span></span><b class="num">' + f0(T.goods) + '</b></div>' +
       parts.slice(1).map(function (p) { return '<div class="sum-row"><span>' + p[0] + (p[0].indexOf('الجمركية') > 0 ? (T.dutyIsActual ? ' <span class="tag good">فعلي</span>' : ' <span class="tag">تقديري</span>') : '') + '</span><span class="num">' + f0(p[1]) + '</span></div>'; }).join('') +
@@ -2407,8 +2776,49 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     var rows = D.plan.rows.filter(function (r) { return D.cost[r.code]; });
     var h = '<div class="head"><div><h1>تكلفة الأصناف</h1><p>' + L('تكلفة المخزون الحالي من الشحنات المستلمة (الأحدث أولاً)، والتكلفة التقديرية للشحنات التي لم تصل. اضغط على الصنف لعرض تاريخ كل الشحنات.', 'Current stock cost from received shipments (newest first), and estimated cost for shipments not yet arrived. Click an item to see the history of every shipment.') + '</p></div><div class="actions">' + (S.dl && rows.length ? '<button class="btn" data-act="export-costs">تصدير Excel</button>' : '') + '</div></div>';
     if (!rows.length) return h + '<div class="card"><div class="empty"><h2>لا توجد تكاليف محسوبة بعد</h2><p>افتح شحنة من «الشحنات والتكلفة» وأدخل سعر الشراء والمصاريف، وستظهر تكلفة كل صنف هنا.</p></div></div>';
+    h += ucFilters(rows) + '<div id="uc-wrap">' + ucBody() + '</div>';
+    return h;
+  };
+  function ucState() { return S.uc || (S.uc = { q: '', brand: '*', sup: '*', st: '', cost: '', stock: '' }); }
+  function ucFilters(rows) {
+    var st = ucState(), uniq = function (f) { var o = {}; rows.forEach(function (r) { o[f(r)] = 1; }); return Object.keys(o).sort(); };
+    var sel = function (key, all, opts) { return '<div class="field" style="flex:0 1 180px"><select data-ucf="' + key + '"><option value="' + (all[0]) + '">' + all[1] + '</option>' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (st[key] === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select></div>'; };
+    var brands = uniq(function (r) { return String(r.sku.brand || ''); }), sups = uniq(function (r) { return String(r.sup || ''); });
+    var sts = uniq(function (r) { return r.AG || ''; }).filter(function (k) { return ST[k]; }).sort(function (x, y) { return ST[x].i - ST[y].i; });
+    return '<div class="filters"><div class="field" style="flex:1 1 220px"><input type="search" data-ucf="q" placeholder="' + L('ابحث بالكود أو الاسم', 'Search by code or name') + '" value="' + esc(st.q) + '"></div>' +
+      sel('brand', ['*', L('كل البراندات', 'All brands')], brands.map(function (x) { return [x, x || L('(بدون براند)', '(no brand)')]; })) +
+      sel('sup', ['*', L('كل الموردين', 'All suppliers')], sups.map(function (x) { return [x, x || L('(بدون مورد)', '(no supplier)')]; })) +
+      sel('st', ['', L('كل حالات الطلب', 'All order statuses')], sts.map(function (k) { return [k, L(ST[k].ar, (ST_EN[k] || [k])[0])]; })) +
+      sel('cost', ['', L('كل حالات التكلفة', 'All cost statuses')], [['rec', L('له تكلفة مستلمة', 'Received cost')], ['none', L('لم تصل شحنة مسعّرة', 'None priced yet')], ['next', L('شحنة قادمة مسعّرة', 'Priced shipment coming')], ['up', L('التكلفة القادمة أعلى', 'Next cost higher')], ['down', L('التكلفة القادمة أقل', 'Next cost lower')]]) +
+      sel('stock', ['', L('كل المخزون', 'Any stock')], [['in', L('عليه مخزون', 'In stock')], ['out', L('بدون مخزون', 'No stock')], ['miss', L('مخزون بلا تكلفة مستلمة', 'In stock without received cost')]]) +
+      '<button class="btn sm" data-act="uc-clear">' + L('مسح الفلاتر', 'Clear filters') + '</button></div>';
+  }
+  function ucRows() {
+    var st = ucState(), q = st.q.trim().toLowerCase();
+    return D.plan.rows.filter(function (r) {
+      var c = D.cost[r.code]; if (!c) return false;
+      if (q && (String(r.code) + ' ' + String(r.sku.name || '')).toLowerCase().indexOf(q) < 0) return false;
+      if (st.brand !== '*' && String(r.sku.brand || '') !== st.brand) return false;
+      if (st.sup !== '*' && String(r.sup || '') !== st.sup) return false;
+      if (st.st && r.AG !== st.st) return false;
+      var chg = c.next && c.stockCost ? c.next.perCtn / c.stockCost - 1 : null;
+      if (st.cost === 'rec' && !c.lastRec) return false;
+      if (st.cost === 'none' && c.lastRec) return false;
+      if (st.cost === 'next' && !c.next) return false;
+      if (st.cost === 'up' && !(chg > 0.0005)) return false;
+      if (st.cost === 'down' && !(chg < -0.0005)) return false;
+      if (st.stock === 'in' && !(c.stockCtn > 0)) return false;
+      if (st.stock === 'out' && c.stockCtn > 0) return false;
+      if (st.stock === 'miss' && !(c.stockVal === null && r.F > 0)) return false;
+      return true;
+    });
+  }
+  function ucRefresh() { var w = $('#uc-wrap'); if (w) { w.innerHTML = ucBody(); localize(w); } }
+  function ucBody() {
+    var rows = ucRows(), h = '';
     var tv = 0, tn = 0, miss = 0;
     rows.forEach(function (r) { var c = D.cost[r.code]; if (c.stockVal !== null) { tv += c.stockVal; tn++; } else if (r.F > 0) miss++; });
+    if (!rows.length) return '<div class="card"><div class="empty"><h2>' + L('لا توجد أصناف بهذه الفلاتر', 'No items match these filters') + '</h2></div></div>';
     h += '<div class="tiles">' +
       '<div class="tile acc"><div class="k">' + L('قيمة المخزون الحالي بالتكلفة', 'Current stock value at cost') + '</div><div class="v num">' + f0(tv) + '</div><div class="s">' + L('ر.س · ', 'SAR · ') + tn + L(' صنف له تكلفة مستلمة', ' SKUs with a received cost') + '</div></div>' +
       '<div class="tile"><div class="k">' + L('أصناف بمخزون بلا تكلفة مستلمة', 'SKUs in stock without a received cost') + '</div><div class="v num">' + miss + '</div><div class="s">' + L('تظهر تكلفتها التقديرية فقط', 'only an estimated cost is shown') + '</div></div></div>';
@@ -2455,7 +2865,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       num('critical', 'حد التغطية الحرج (أشهر)', 0.5) + num('window', 'نافذة الوارد القريب (أيام)', 1) +
       num('minCover', 'أدنى تغطية بعد الطلب (أشهر)', 0.5) + num('maxCover', 'أعلى تغطية بعد الطلب (أشهر)', 0.5) +
       '<label class="field"><span>السماح بتجاوز الحد الأعلى لإكمال الحاوية</span><select id="s-allow" data-s="allowAbove"' + ro + '><option value="Yes"' + (d.allowAbove === 'Yes' ? ' selected' : '') + '>نعم</option><option value="No"' + (d.allowAbove !== 'Yes' ? ' selected' : '') + '>لا</option></select></label>' +
-      num('ceiling', 'السقف المطلق عند الإكمال (أشهر)', 0.5) + num('overAdd', 'إضافة مراجعة المخزون الزائد (أشهر)', 0.5) +
+      num('ceiling', 'السقف المطلق عند الإكمال (أشهر)', 0.5) + num('minFill', L('أدنى امتلاء لفتح حاوية (0–1)', 'Minimum fill to open a container (0–1)'), 0.05, L('المورد لا يُطلب إلا إذا احتاجت أصنافه هذا الجزء من حاوية على الأقل (0.5 = نصف حاوية)، إلا إذا كان صنف حرجاً أو عاجلاً. 0 = بدون حد.', 'A supplier is only ordered when its items need at least this share of a container (0.5 = half), unless an item is Critical or Urgent. 0 = no minimum.')) + num('overAdd', 'إضافة مراجعة المخزون الزائد (أشهر)', 0.5) +
       num('hold', 'حد التعليق (أشهر)', 0.5) + num('reduce', 'حد التخفيض / دفع المبيعات (أشهر)', 0.5) + '</div></div></div>';
     h += '<div class="card"><header><h2>' + L('أوامر الشراء', 'Purchase orders') + '</h2></header><div class="body"><div class="grid wide">' +
       '<label class="field"><span>' + L('اشتراط موافقة الإدارة قبل إرسال الأمر', 'Require management approval before sending a PO') + '</span><select id="s-reqap" data-s="requireApproval"' + ro + '><option value="Yes"' + (d.requireApproval !== 'No' ? ' selected' : '') + '>' + L('نعم', 'Yes') + '</option><option value="No"' + (d.requireApproval === 'No' ? ' selected' : '') + '>' + L('لا', 'No') + '</option></select></label>' +
@@ -2469,7 +2879,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     h += '<div class="card"><header><h2>افتراضات التكلفة الواصلة</h2></header><div class="body"><div class="grid wide">' +
       '<label class="field"><span>عملة الشراء الافتراضية</span><input type="text" id="s-currency" data-s="currency" value="' + esc(d.currency) + '"' + ro + '></label>' +
       num('fx', 'سعر الصرف الافتراضي إلى الريال', 0.0001) + num('dutyPct', 'نسبة الجمرك الافتراضية %', 0.5, 'تُستخدم للصنف الذي لم تُحدَّد له نسبة') + num('vatPct', 'ضريبة القيمة المضافة %', 0.5) + '</div>' +
-      '<h3 style="margin:16px 0 8px">بنود المصاريف التي تُضاف لكل شحنة جديدة</h3><div class="scroll"><table><thead><tr><th>البند</th><th>العملة</th><th>طريقة التوزيع</th><th>ضمن CIF</th><th></th></tr></thead><tbody>' +
+      '<h3 style="margin:16px 0 8px">بنود المصاريف التي تُضاف لكل شحنة جديدة</h3><div class="scroll"><table><thead><tr><th>البند</th><th>العملة</th><th>طريقة التوزيع</th><th>شحن وتأمين</th><th></th></tr></thead><tbody>' +
       d.costTemplate.map(function (c, i) {
         return '<tr><td><input type="text" id="t-name-' + i + '" data-t="name" data-i="' + i + '" value="' + esc(c.name) + '" style="width:210px"' + ro + '></td><td><select id="t-cur-' + i + '" data-t="cur" data-i="' + i + '"' + ro + '><option value="SAR"' + (c.cur === 'SAR' ? ' selected' : '') + '>ر.س</option><option value="FX"' + (c.cur === 'FX' ? ' selected' : '') + '>عملة الشراء</option></select></td><td><select id="t-basis-' + i + '" data-t="basis" data-i="' + i + '"' + ro + '>' + Object.keys(BASIS).map(function (b) { return '<option value="' + b + '"' + (c.basis === b ? ' selected' : '') + '>' + BASIS[b] + '</option>'; }).join('') + '</select></td><td><input type="checkbox" id="t-cif-' + i + '" data-t="cif" data-i="' + i + '"' + (c.cif ? ' checked' : '') + ro + '></td><td>' + (S.isAdmin ? '<button class="btn sm danger" data-act="rm-tpl" data-v="' + i + '" aria-label="حذف البند">×</button>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>' + (S.isAdmin ? '<p style="margin:10px 0 0"><button class="btn sm" data-act="add-tpl">إضافة بند</button></p>' : '') + '</div></div>';
@@ -2582,7 +2992,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
         ['كمية القاعدة (MOQ)', f0(r.AF)], ['أدنى تغطية للصنف', f1(r.AH)], ['الكمية للحد الأدنى', f0(r.AI)], ['الكمية للحد الأعلى', f0(r.AJ)],
         ['الكمية للسقف', f0(r.AK)], ['واجب الطلب', f0(r.AM)], ['المخطط في الحاوية', f0(r.CD)], ['الكمية المقترحة', '<span style="color:var(--accent)">' + f0(r.CE) + '</span>'],
         ['التغطية بعد الطلب (شهر)', f2(r.CF)], ['حصة الحاوية', pct(r.CG, 1)], ['نوع الحاوية', esc(r.AO === 'Both' ? '20/40' : r.AO || '—')], ['سعة الحاوية المستخدمة', f0(r.AQ)],
-        ['وصول الطلب', dt(r.CI)], ['المخزون عند الوصول', r.CJ === null ? '—' : f0(r.CJ)], ['التغطية عند الوصول', r.CK === null ? '—' : f2(r.CK)], ['موعد الطلب القادم', dt(r.CP)],
+        ['وصول الطلب', dt(r.CI)], ['المخزون عند الوصول', r.CJ === null ? '—' : f0(r.CJ)], ['التغطية عند الوصول', r.CK === null ? '—' : f2(r.CK)], ['موعد الطلب القادم', dt(r.CP)], [L('آخر موعد للطلب', 'Order by'), (function () { var ob = itemOrderBy(r), d0 = calToday(); return ob === null ? '—' : ob < d0 ? '<span style="color:var(--crit)">' + E.dayIso(ob) + L(' (فات بـ ', ' (late by ') + (d0 - ob) + L(' يوم)', ' days)') + '</span>' : E.dayIso(ob); })()],
         ['كمية الطلب القادم', r.CQ === null ? '—' : f0(r.CQ)]]) +
         (r.CL ? '<p class="note ' + (r.stockOutDays ? 'bad' : '') + '" style="margin:12px 0 0">' + esc(riskAr(r)) + '</p>' : '') +
         (r.rOut !== null ? '<p class="note bad" style="margin:12px 0 0"><b>' + L('ينفد قبل وصول أي طلب: ', 'Runs out before any order arrives: ') + '</b>' + esc(runoutText(r)) + '</p>' : '') +
@@ -2885,9 +3295,10 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     'save-settings': function () {
       if (!S.isAdmin) return toast(L('تغيير القواعد متاح للأدمن فقط.', 'Only an Admin can change the rules.'));
       var d = clone(S.draftSettings), bad = null;
-      ['safety', 'overAdd', 'hold', 'reduce', 'critical', 'window', 'minCover', 'maxCover', 'ceiling', 'vatPct', 'dutyPct', 'fx', 'avgMonths'].forEach(function (k) { var n = numOrNull(d[k]); if (n === null || n < 0) bad = k; d[k] = n; });
+      ['safety', 'overAdd', 'hold', 'reduce', 'critical', 'window', 'minCover', 'maxCover', 'ceiling', 'minFill', 'vatPct', 'dutyPct', 'fx', 'avgMonths'].forEach(function (k) { var n = numOrNull(d[k]); if (n === null || n < 0) bad = k; d[k] = n; });
       if (bad) return toast('أكمل كل الحقول الرقمية بقيم صحيحة.');
       if (!d.date) return toast('حدّد تاريخ المخزون.');
+      if (d.minFill > 1) return toast(L('أدنى امتلاء للحاوية بين 0 و 1.', 'Minimum container fill must be between 0 and 1.'));
       if (d.minCover > d.maxCover) return toast('أدنى تغطية يجب ألا تزيد على أعلى تغطية.');
       d.costTemplate = d.costTemplate.filter(function (c) { return String(c.name || '').trim(); });
       Object.keys(d.ctrOverride || {}).forEach(function (k) { if (!d.ctrOverride[k]) delete d.ctrOverride[k]; });
@@ -2900,6 +3311,28 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     'export-items': function () { exportXlsx('الأصناف', 'SAK-items', exportItems()); },
     'export-po': function () { exportXlsx('PO', 'SAK-PO-list', exportPO()); },
     'cost-hist': function (el) { S.costOpen = S.costOpen || {}; S.costOpen[el.dataset.v] = !S.costOpen[el.dataset.v]; render(); },
+    'se-sel': function (el) { ssState().sel = el.dataset.v; render(); },
+    'se-edit': function () { S.seasonDraft = clone(S.settings.seasons || []); render(); },
+    'se-suggest': function () { S.seasonDraft = clone(SEASON_SUGGEST); render(); },
+    'se-cancel': function () { S.seasonDraft = null; render(); },
+    'se-add': function () { S.seasonDraft.push({ id: 's' + Date.now().toString(36), name: '', start: '', end: '', up: 10, brands: {}, items: {} }); render(); },
+    'se-del': function (el) { S.seasonDraft.splice(+el.dataset.v, 1); render(); },
+    'se-save': function () {
+      var bad = S.seasonDraft.filter(function (x) { return !String(x.name || '').trim() || !x.start || !x.end || x.end < x.start; });
+      if (bad.length) { toast(L('أكمل اسم كل موسم وتاريخ بدايته ونهايته (النهاية بعد البداية).', 'Fill in each season\'s name, start and end (end after start).')); return; }
+      var clean = S.seasonDraft.map(function (x) {
+        var o = { id: x.id, name: String(x.name).trim(), start: x.start, end: x.end, up: N(numOrNull(x.up)), brands: {}, items: {} };
+        Object.keys(x.brands || {}).forEach(function (k) { if (x.brands[k] !== null && x.brands[k] !== undefined) o.brands[k] = x.brands[k]; });
+        Object.keys(x.items || {}).forEach(function (k) { if (x.items[k] !== null && x.items[k] !== undefined) o.items[k] = x.items[k]; });
+        return o;
+      });
+      write(function () { return S.db.doc('config/settings').update({ seasons: clean }); }).then(function () { S.seasonDraft = null; toast(L('تم حفظ المواسم', 'Seasons saved')); }).catch(fail);
+    },
+    'cal-export': function () { exportXlsx('Orders', 'SAK-order-calendar', exportCal()); },
+    'se-export': function () { exportXlsx('Season', 'SAK-season', exportSeason()); },
+    'db-export': function () { exportXlsx('KPIs', 'SAK-dashboard', exportDashboard()); },
+    'db-abc': function (el) { dbState().abc = el.dataset.v; render(); var w = $('#db-wrap'); if (w) w.scrollIntoView({ block: 'start' }); },
+    'uc-clear': function () { S.uc = null; render(); },
     'export-costs': function () { exportXlsx('Landed', 'SAK-landed-cost', exportCosts()); },
     'export-ship': function () { exportXlsx('Shipment', 'SAK-shipment-' + (S.editor.no || 'draft'), exportShip()); }
   };
@@ -2930,6 +3363,13 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     if (ds.stkf) { stkState()[ds.stkf] = val; var kw = $('#stk-wrap'); if (kw) { kw.innerHTML = stockTable(S.canWrite ? '' : ' disabled'); localize(kw); } return; }
     if (ds.trs) { if (el.tagName === 'SELECT') { trState()[ds.trs] = val; render(); } return; }
     if (ds.pkf) { pkState()[ds.pkf] = val; pkRefresh(); return; }
+    if (ds.ucf) { ucState()[ds.ucf] = val; ucRefresh(); return; }
+    if (ds.ssf) { ssState()[ds.ssf] = val; seasonRefresh(); return; }
+    if (ds.nosplit !== undefined && S.canWrite) { var ns = Object.assign({}, S.settings.noSplit || {}); if (val) ns[ds.nosplit] = true; else delete ns[ds.nosplit]; write(function () { return S.db.doc('config/settings').update({ noSplit: ns }); }).catch(fail); return; }
+    if (ds.dbf) { dbState()[ds.dbf] = val; dbRefresh(); return; }
+    if (ds.se && S.seasonDraft) { var sx = S.seasonDraft[+ds.i]; if (sx) { sx[ds.se] = ds.se === 'up' ? numOrNull(val) : val; if (ds.se !== 'name') seasonRefresh(); } return; }
+    if (ds.seb && S.seasonDraft) { var sb = S.seasonDraft[+ds.i]; if (sb) { sb.brands = sb.brands || {}; sb.brands[ds.seb] = numOrNull(val); } return; }
+    if (ds.sei && S.seasonDraft) { var sc = S.seasonDraft.filter(function (x) { return x.id === ssState().sel; })[0]; if (sc) { sc.items = sc.items || {}; sc.items[ds.sei] = numOrNull(val); } return; }
     if (ds.pk) { var pe = pkState().edits, px = pe[ds.pk] = pe[ds.pk] || {}; px[ds.pkk] = ds.pkk === 'barcode' ? String(val).trim() : numOrNull(val); el.classList.add('changed'); var n2 = Object.keys(pe).length, b2 = $('#pk-save'); if (b2) { b2.disabled = !n2; b2.textContent = L('حفظ التغييرات', 'Save changes') + ' (' + n2 + ')'; } var d2 = $('[data-act="pk-discard"]'); if (d2) d2.disabled = !n2; return; }
     if (ds.stk) { var se = stkState().edits, ex = se[ds.stk] = se[ds.stk] || {}; ex[ds.stkb] = numOrNull(val) === null ? 0 : numOrNull(val); el.classList.add('changed'); stkRefreshSave(); return; }
     if (ds.sgf) { sgState()[ds.sgf] = val; var sw = $('#sg-wrap'); if (sw) { sw.innerHTML = sgState().br ? sgBranchTable(S.canWrite ? '' : ' disabled') : sgTable(S.canWrite ? '' : ' disabled'); localize(sw); } return; }
