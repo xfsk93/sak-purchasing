@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261208170656">
+<meta name="sak-build" content="20261208172712">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1311,7 +1311,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   }
   var DEF = {
     company: 'SAK', date: todayIso(), safety: 2, overAdd: 4, hold: 8, reduce: 12, critical: 1, window: 60, minCover: 4, maxCover: 8,
-    allowAbove: 'Yes', ceiling: 10, minFill: 0.5, avgMonths: 3, avgMethod: 'simple', requireApproval: 'Yes', approver: 'admin', stockOnReceipt: 'No', poPrefix: 'PO-', ctrOverride: {}, vatPct: 15, dutyPct: 5, currency: 'USD', fx: 3.75,
+    allowAbove: 'Yes', ceiling: 10, minFill: 0.5, cfDeposit: 30, cfBalDays: 14, cfTransit: 30, cfPlanned: 'Yes', avgMonths: 3, avgMethod: 'simple', requireApproval: 'Yes', approver: 'admin', stockOnReceipt: 'No', poPrefix: 'PO-', ctrOverride: {}, vatPct: 15, dutyPct: 5, currency: 'USD', fx: 3.75,
     costTemplate: [
       { name: 'الشحن البحري · Sea freight', basis: 'container', cif: true, cur: 'FX' },
       { name: 'التأمين · Insurance', basis: 'value', cif: true, cur: 'FX' },
@@ -1323,7 +1323,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       { name: 'غرامات تأخير / أخرى · Detention / other', basis: 'container', cif: false, cur: 'SAR' }
     ]
   };
-  var NAV = [['home', 'الرئيسية', 'Home'], ['dashboard', 'لوحة المؤشرات', 'Dashboard'], ['seasons', 'المواسم', 'Seasons'], ['calendar', 'تقويم الطلبات', 'Order calendar'], ['plan', 'ماذا نشتري', 'What to buy'], ['orders', 'أوامر الشراء', 'Purchase orders'], ['transfers', 'توزيع المخزون', 'Stock transfers'], ['suppliers', 'الموردون', 'Suppliers'], ['payments', 'المدفوعات', 'Payments'], ['unit-costs', 'التكلفة', 'Costs'], ['sales', 'المبيعات', 'Sales'], ['stock', 'المخزون', 'Stock'], ['packaging', 'التغليف والطبليات', 'Packaging & pallets'], ['setup', 'الإعداد', 'Setup']];
+  var NAV = [['home', 'الرئيسية', 'Home'], ['dashboard', 'لوحة المؤشرات', 'Dashboard'], ['seasons', 'المواسم', 'Seasons'], ['calendar', 'تقويم الطلبات', 'Order calendar'], ['plan', 'ماذا نشتري', 'What to buy'], ['orders', 'أوامر الشراء', 'Purchase orders'], ['transfers', 'توزيع المخزون', 'Stock transfers'], ['suppliers', 'الموردون', 'Suppliers'], ['payments', 'المدفوعات', 'Payments'], ['cashflow', 'التدفق النقدي', 'Cash flow'], ['unit-costs', 'التكلفة', 'Costs'], ['sales', 'المبيعات', 'Sales'], ['stock', 'المخزون', 'Stock'], ['packaging', 'التغليف والطبليات', 'Packaging & pallets'], ['setup', 'الإعداد', 'Setup']];
   var VIEWS = NAV;
   var ALIAS = { overview: ['home'], items: ['plan', 'planTab', 'items'], containers: ['plan', 'planTab', 'suppliers'], tracking: ['orders', 'ordTab', 'timeline'], shipments: ['orders', 'ordTab', 'list'], data: ['setup', 'setTab', 'data'], 'monthly-sales': ['sales'], rules: ['setup', 'setTab', 'rules'] };
   var HELP = {
@@ -1688,6 +1688,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     plan: '<path d="M2.5 4h2l2 9h8.5l1.5-6H6"/><circle cx="8" cy="16.3" r="1"/><circle cx="14" cy="16.3" r="1"/>',
     orders: '<rect x="4" y="3" width="12" height="14" rx="2"/><path d="M7 7h6M7 10h6M7 13h4"/>',
     suppliers: '<circle cx="7.5" cy="7" r="3"/><path d="M2 17c0-3 2.5-5 5.5-5s5.5 2 5.5 5M14 4.5a3 3 0 0 1 0 5M15.5 12.5c1.6.7 2.5 2.3 2.5 4.5"/>',
+    cashflow: '<path d="M3 15.5h14"/><path d="M5 12.5v3M8.5 9.5v6M12 11v4.5M15.5 6.5v9"/><path d="M4 8l4-3.5 3 2L16 3"/>',
     payments: '<rect x="2.5" y="5" width="15" height="10" rx="2"/><path d="M2.5 8.5h15M6 12h3"/>',
     'unit-costs': '<path d="M10.5 3H17v6.5L9.5 17 3 10.5z"/><circle cx="13.5" cy="6.5" r="1"/>',
     sales: '<path d="M3 16.5h14M5 13.5V10M9 13.5V6M13 13.5V8.5M17 4l-4 3.5-4-2.5-4 3"/>',
@@ -1696,7 +1697,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     packaging: '<rect x="4" y="3" width="5" height="5"/><rect x="11" y="3" width="5" height="5"/><rect x="4" y="9.5" width="5" height="5"/><rect x="11" y="9.5" width="5" height="5"/><path d="M2.5 16.5h15M4 18.5v-2M10 18.5v-2M16 18.5v-2"/>',
     setup: '<circle cx="10" cy="10" r="2.5"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/>'
   };
-  var GROUPS = [[['نظرة عامة', 'Overview'], ['home', 'dashboard']], [['التخطيط', 'Planning'], ['plan', 'calendar', 'seasons', 'transfers']], [['المشتريات', 'Purchasing'], ['orders', 'suppliers', 'payments', 'unit-costs']], [['البيانات', 'Data'], ['sales', 'stock', 'packaging']], [['النظام', 'System'], ['setup']]];
+  var GROUPS = [[['نظرة عامة', 'Overview'], ['home', 'dashboard']], [['التخطيط', 'Planning'], ['plan', 'calendar', 'seasons', 'transfers']], [['المشتريات', 'Purchasing'], ['orders', 'suppliers', 'payments', 'cashflow', 'unit-costs']], [['البيانات', 'Data'], ['sales', 'stock', 'packaging']], [['النظام', 'System'], ['setup']]];
   function renderRail() {
     var td = E.dayNum(todayIso());
     var late = S.shipments.filter(function (s) { return onOrder(s) && s.eta && E.dayNum(s.eta) < td; }).length;
@@ -2096,7 +2097,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   var ROLE_VIEWS = { operations: ['transfers', 'sales', 'stock', 'packaging'], manager: ['home', 'plan', 'calendar', 'seasons', 'orders', 'suppliers', 'payments', 'unit-costs', 'sales', 'stock', 'setup'] };
   /* Operations may edit only barcode / TI / HI (Packaging page); the database enforces the same (sak_guard_ops). */
   function canPack() { return S.canWrite || (S.platWrite && S.role === 'operations'); }
-  var ADMIN_ONLY = { dashboard: 1 };   // owner 2026-12-07: dashboard for admin only
+  var ADMIN_ONLY = { dashboard: 1, cashflow: 1 };   // owner 2026-12-07: dashboard for admin only
   function canSee(v) { if (ADMIN_ONLY[v] && S.role !== 'admin') return false; var a = ROLE_VIEWS[S.role]; return !a || a.indexOf(v) >= 0; }
   function homeView() { var a = ROLE_VIEWS[S.role]; return a && a.indexOf('home') < 0 ? a[0] : 'home'; }
   function applyRole() {
@@ -2477,8 +2478,206 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     function inp(k, ar, en, type) { return '<label class="field"><span>' + L(ar, en) + '</span><input type="' + (type || 'text') + '" id="sp-' + k + '" data-sp="' + k + '" value="' + esc(d[k] === null || d[k] === undefined ? '' : d[k]) + '"' + ro + '></label>'; }
     box.innerHTML = '<div class="drawer-back" data-act="close-drawer-bg"><div class="drawer" role="dialog"><div class="head"><div><h1>' + esc(S.supDrawer.name) + '</h1><p>' + L('تُستخدم هذه البيانات في أوامر الشراء الجديدة ومستند الأمر.', 'Used for new purchase orders and the PO document.') + '</p></div><div class="actions">' + (S.canWrite ? '<button class="btn primary" data-act="save-sup">' + L('حفظ', 'Save') + '</button>' : '') + '<button class="btn" data-act="close-drawer">' + L('إغلاق', 'Close') + '</button></div></div>' +
       '<div class="card"><div class="body"><div class="grid wide">' + inp('contact', 'جهة الاتصال', 'Contact person') + inp('email', 'البريد الإلكتروني', 'Email') + inp('phone', 'الهاتف', 'Phone') + inp('country', 'الدولة', 'Country') + inp('address', 'العنوان', 'Address') +
-      inp('currency', 'عملة الشراء', 'Purchase currency') + inp('fx', 'سعر الصرف إلى الريال', 'Exchange rate to SAR', 'number') + inp('payTerms', 'شروط الدفع', 'Payment terms') + inp('incoterm', 'شرط التسليم (FOB, CIF...)', 'Incoterm (FOB, CIF...)') + inp('notes', 'ملاحظات', 'Notes') + '</div></div></div></div></div>';
+      inp('currency', 'عملة الشراء', 'Purchase currency') + inp('fx', 'سعر الصرف إلى الريال', 'Exchange rate to SAR', 'number') + inp('payTerms', 'شروط الدفع', 'Payment terms') + '<div class="small muted" style="grid-column:1/-1;margin-top:-6px">' + (parseTerms(d.payTerms) ? L('يُفهم كـ: ', 'Read as: ') + '<b>' + esc(termsTxt(parseTerms(d.payTerms))) + '</b>' : L('مثال: 30% advance; 70% against documents — أو 100% after 45 days from ETA', 'Example: 30% advance; 70% against documents — or 100% after 45 days from ETA')) + '</div>' + inp('incoterm', 'شرط التسليم (FOB, CIF...)', 'Incoterm (FOB, CIF...)') + inp('notes', 'ملاحظات', 'Notes') + '</div></div></div></div></div>';
   }
+  /* ---------- Cash-flow forecast (2026-12-08, owner: "start with forecast") ----------
+     Money going out for purchases, by date. Firm = approved POs (deposit, balance, customs + costs at arrival);
+     pending = POs awaiting approval; planned = orders from the order calendar not yet raised.
+     Deposit % = first "NN%" in the PO's payment terms, else the supplier's, else the supplier's latest PO, else settings.cfDeposit.
+     Balance date = documents date, else ETD, else ETA − settings.cfBalDays. Customs (duty + import VAT) and other costs at ETA.
+     Costs not entered are estimated from the cost/goods ratio of POs that have costs. Anything already due shows as "overdue" today. */
+  /* Payment terms text → tranches [{pct, ev: order|etd|docs|eta, days, adv, flex}] (owner's terms sheet, 2026-12-08).
+     Understands "30% advance; 70% against documents", "50% advance after ETD; 50% balance after 60 days from ETD (Flexible)",
+     "100% after 45 days from ETA", "50% advance; balance flexible", and the old "30% - 70%". Only the first option before "OR" is used. */
+  function parseTerms(t) {
+    t = String(t || '').trim(); if (!t) return null;
+    t = t.split(/\s+OR\s+|\s+أو\s+/i)[0];
+    var old = /^(\d+(?:\.\d+)?)\s*%\s*[-\/–]\s*(\d+(?:\.\d+)?)\s*%$/.exec(t);
+    if (old) return [{ pct: +old[1], ev: 'order', days: 0, adv: true }, { pct: +old[2], ev: 'docs', days: 0 }];
+    var out = [], sum = 0;
+    t.split(/[;؛\n،]|,(?!\d)/).forEach(function (p) {
+      p = p.trim(); if (!p) return;
+      var lo = p.toLowerCase(), pm = /(\d+(?:\.\d+)?)\s*%/.exec(p), pct = pm ? Math.min(100, +pm[1]) : null;
+      var dm = /(\d+)\s*(?:days?|يوم|أيام)\s*(?:from|after|of|من|بعد)?\s*(etd|eta|b\/?l|docs?|documents?|الشحن|الوصول|المستندات)/i.exec(p), ev, days = 0;
+      if (dm) { var w = dm[2].toLowerCase(); ev = /etd|b\/?l|الشحن/.test(w) ? 'etd' : /eta|الوصول/.test(w) ? 'eta' : 'docs'; days = +dm[1]; }
+      else if (/against\s+doc|document|\bdocs?\b|مستندات/.test(lo)) ev = 'docs';
+      else if (/\betd\b|shipment|الشحن/.test(lo)) ev = 'etd';
+      else if (/\beta\b|arrival|الوصول/.test(lo)) ev = 'eta';
+      else if (/advance|deposit|مقدم/.test(lo)) ev = 'order';
+      else ev = out.length ? 'docs' : 'order';
+      if (pct === null) { if (/balance|remain|rest|باقي|الباقي/.test(lo)) pct = Math.max(0, 100 - sum); else return; }
+      out.push({ pct: pct, ev: ev, days: days, adv: /advance|deposit|مقدم/.test(lo) || ev === 'order', flex: /flexible|مرن/.test(lo) }); sum += pct;
+    });
+    if (!out.length) return null;
+    if (sum < 99.99) out.push({ pct: 100 - sum, ev: 'docs', days: 0 });
+    return out;
+  }
+  function hasTiming(t) { return /advance|deposit|document|\bdocs?\b|\bet[ad]\b|days?|balance|مقدم|مستندات|الشحن|الوصول/i.test(String(t || '')); }
+  var EV_TXT = { order: ['عند الطلب', 'at order'], etd: ['عند الشحن', 'at ETD'], docs: ['عند المستندات', 'against documents'], eta: ['عند الوصول', 'at arrival'] };
+  var EV_AFTER = { etd: ['من الشحن', 'from ETD'], docs: ['من المستندات', 'from documents'], eta: ['من الوصول', 'from arrival'], order: ['من الطلب', 'from order'] };
+  function trancheTxt(x) { return x.pct + '% ' + (x.days ? L('بعد ' + x.days + ' يوماً ', 'after ' + x.days + ' days ') + L(EV_AFTER[x.ev][0], EV_AFTER[x.ev][1]) : (x.adv && x.ev === 'order' ? L('مقدماً', 'advance') : (x.adv ? L('مقدماً ', 'advance ') : '') + L(EV_TXT[x.ev][0], EV_TXT[x.ev][1]))) + (x.flex ? L(' (مرن)', ' (flexible)') : ''); }
+  function termsTxt(tr) { return tr ? tr.map(trancheTxt).join(L('، ', '; ')) : ''; }
+  /* Which terms apply: PO text with timing words → supplier card → PO's simple text → supplier's latest PO → default deposit. */
+  function supTerms(name) {
+    var c = parseTerms(supDoc(name).payTerms); if (c) return { tr: c, src: 'sup' };
+    var last = S.shipments.filter(function (s) { return s.supplier === name && parseTerms(s.payTerms); }).sort(function (a, b) { return String(b.createdAt || b.no || '').localeCompare(String(a.createdAt || a.no || '')); })[0];
+    if (last) return { tr: parseTerms(last.payTerms), src: 'po' };
+    var d = N(S.settings.cfDeposit); return { tr: d > 0 ? [{ pct: d, ev: 'order', days: 0, adv: true }, { pct: 100 - d, ev: 'docs', days: 0 }] : [{ pct: 100, ev: 'docs', days: 0 }], src: 'def' };
+  }
+  function poTerms(s) {
+    var own = parseTerms(s.payTerms);
+    if (own && hasTiming(s.payTerms)) return { tr: own, src: 'po' };
+    var sup = supTerms(s.supplier);
+    if (sup.src === 'sup' || !own) return sup;
+    return { tr: own, src: 'po' };
+  }
+  /* Supplier payment terms sheet (owner 2026-12-08). Settings → Rules card: the owner maps each sheet name to system supplier
+     names and presses Save; payTerms is written to suppliers/{supId} (other card fields kept). */
+  var TERMS_SHEET = [
+    ['Heinz', '50% advance after ETD; 50% balance after 60 days from ETD (Flexible)', ''],
+    ['PT Banyuwangi', '30% advance; 70% against documents OR 100% after ETD', ''],
+    ['Linaco', '50% advance; 50% against documents', ''],
+    ['Asia Vision', '100% after 45 days from ETA (Flexible)', 'AV'],
+    ['Sosro', '100% after 30 days from ETA (Flexible)', 'Sosro'],
+    ['Tando', '50% advance; 50% against documents', ''],
+    ['Kodanmal', '30% advance; 70% against documents', ''],
+    ['SASA', '30% advance; 70% after 60 days from ETD (Flexible)', 'SASA'],
+    ['Blue Ocean', '25% advance; 75% against documents', ''],
+    ['Gem Plaza', '100% against documents', 'Gem Plaza'],
+    ['Tibet', '100% after 45 days from ETA (Flexible)', ''],
+    ['PT Tropical', '50% advance; balance flexible', 'Tropical 1, Tropical 2, Tropical 3, Tropical 4'],
+    ['Yava', '30% advance; 70% against documents (Flexible)', 'Yava'],
+    ['Penta Impex', '30% advance; 70% against documents (Flexible)', 'Penta']];
+  function tmRows() { return S.termsDraft || (S.termsDraft = TERMS_SHEET.map(function (x) { return { sheet: x[0], terms: x[1], map: x[2] }; })); }
+  function tmNames(r) { return String(r.map || '').split(/[,،]/).map(function (x) { return x.trim(); }).filter(Boolean); }
+  function tmHint(r) {
+    var known = {}; supNames().forEach(function (n) { known[n] = 1; });
+    var bad = tmNames(r).filter(function (n) { return !known[n]; }), tr = parseTerms(r.terms);
+    return (tr ? L('يُفهم كـ: ', 'Read as: ') + esc(termsTxt(tr)) : '<span style="color:var(--crit)">' + L('لم يُفهم الشرط', 'Terms not understood') + '</span>') +
+      (bad.length ? ' · <span style="color:var(--crit)">' + L('اسم غير موجود: ', 'Unknown name: ') + bad.map(esc).join('، ') + '</span>' : '') +
+      tmNames(r).filter(function (n) { return known[n] && supDoc(n).payTerms; }).map(function (n) { return ' · <span class="muted">' + esc(n) + L(' حالياً: ', ' now: ') + esc(supDoc(n).payTerms) + '</span>'; }).join('');
+  }
+  function termsCard() {
+    if (!S.isAdmin) return '';
+    var rows = tmRows(), used = {}; rows.forEach(function (r) { tmNames(r).forEach(function (n) { used[n] = 1; }); });
+    var free = supNames().filter(function (n) { return !used[n]; }).sort();
+    return '<div class="card"><header><h2>' + L('شروط الدفع للموردين', 'Supplier payment terms') + '</h2><button class="btn primary" data-act="tm-save">' + L('حفظ الشروط في بطاقات الموردين', 'Save terms to supplier cards') + '</button></header><div class="body">' +
+      '<p class="muted small">' + L('من جدول شروط الدفع المتفق عليها. اكتب اسم المورد كما هو في النظام (أكثر من اسم بفاصلة). الصف بدون اسم لا يُحفظ. تُستخدم الشروط في صفحة التدفق النقدي.', 'From the agreed payment terms sheet. Type the supplier name as it is in the system (several names separated by commas). A row without a name is not saved. The terms feed the Cash flow page.') + '</p>' +
+      '<div class="scroll"><table><thead><tr><th>' + L('المورد في الجدول', 'Sheet supplier') + '</th><th>' + L('شروط الدفع', 'Payment terms') + '</th><th>' + L('اسم المورد في النظام', 'System supplier name') + '</th></tr></thead><tbody>' +
+      rows.map(function (r, i) {
+        return '<tr><td><b>' + esc(r.sheet) + '</b></td><td><input type="text" data-tm="' + i + ':terms" value="' + esc(r.terms) + '" style="min-width:320px"><div class="small" id="tm-h-' + i + '" style="margin-top:3px">' + tmHint(r) + '</div></td><td><input type="text" list="tm-names" data-tm="' + i + ':map" value="' + esc(r.map) + '" placeholder="' + L('مثال: Limar 1', 'e.g. Limar 1') + '" style="min-width:200px"></td></tr>';
+      }).join('') + '</tbody></table></div><datalist id="tm-names">' + supNames().sort().map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
+      (free.length ? '<p class="small" style="margin-top:8px">' + L('موردون في النظام بلا ربط: ', 'System suppliers not mapped: ') + free.map(function (n) { return '<span class="tag">' + esc(n) + '</span>'; }).join(' ') + '</p>' : '') + '</div></div>';
+  }
+  function cfRatios() {
+    var g = 0, c = 0, g2 = 0, l2 = 0;
+    S.shipments.forEach(function (s) {
+      var t = stOf(s); if (t === 'draft') return;
+      var T = (D.landed[s.id] || E.computeLanded(s, D.skuBy, S.settings.dutyPct)).totals; if (!(T.goods > 0)) return;
+      if (T.costs > 0) { g += T.goods; c += T.costs; }
+      g2 += T.goods; l2 += T.landed;
+    });
+    return { cost: g > 0 ? c / g : 0, costKnown: g > 0, uplift: g2 > 0 ? l2 / g2 - 1 : 0 };
+  }
+  function cashFlows(horizon) {
+    var Dt = calToday(), end = Dt + horizon, R = cfRatios(), bd = Math.max(0, N(S.settings.cfBalDays)), out = [], noPrice = [];
+    var vat = N(S.settings.vatPct) / 100, duty = N(S.settings.dutyPct) / 100;
+    function add(day, o) { if (!(o.amt > 0.5)) return; o.over = day < Dt; o.due = o.over ? Dt : day; o.orig = day; if (o.due <= end) out.push(o); }
+    var tr = Math.max(0, N(S.settings.cfTransit));
+    function tranches(terms, ev, goods, paid, base, minDay) {
+      var list = terms.tr.map(function (x) { return { x: x, day: Math.max(minDay || -1e9, ev[x.ev] + (x.days || 0)), amt: goods * x.pct / 100 }; }).sort(function (a, b) { return a.day - b.day; });
+      list.forEach(function (q) { var use = Math.min(paid, q.amt); paid -= use; q.amt -= use; add(q.day, Object.assign({ type: q.x.adv ? 'dep' : 'bal', amt: q.amt, term: trancheTxt(q.x) }, base)); });
+    }
+    S.shipments.forEach(function (s) {
+      var t = stOf(s); if (t === 'draft') return;
+      var LC = D.landed[s.id] || E.computeLanded(s, D.skuBy, S.settings.dutyPct), T = LC.totals, pi = payInfo(s, LC);
+      if (!(T.goods > 0)) { if (t !== 'received') noPrice.push(s.no || s.id); return; }
+      var terms = poTerms(s), base = { po: s.no || s.id, sid: s.id, sup: s.supplier || '', src: t === 'pending' ? 'pending' : 'firm', tsrc: terms.src };
+      var eta = E.dayNum(s.eta), etd = E.dayNum(s.etd), docs = E.dayNum(s.docsAt);
+      var order = t === 'pending' ? Dt : (E.dayNum(s.orderDate) || E.dayNum(String(s.approvedAt || '').slice(0, 10)) || Dt);
+      if (eta === null) eta = etd !== null ? etd + tr : Math.max(Dt, order) + 60;
+      if (etd === null) etd = eta - tr;
+      if (docs === null) docs = E.dayNum(s.etd) !== null ? etd + 7 : eta - bd;
+      tranches(terms, { order: order, etd: etd, docs: docs, eta: eta }, T.goods, Math.max(0, pi.paidSar), base);
+      if (t !== 'received') {
+        var other = T.costs > 0 ? T.costs : T.goods * R.cost;
+        add(eta, Object.assign({ type: 'customs', amt: T.duty + T.vat, vat: T.vat }, base));
+        add(eta, Object.assign({ type: 'costs', amt: other, est: !(T.costs > 0) }, base));
+      }
+    });
+    if (S.settings.cfPlanned !== 'No') orderCal().forEach(function (o) {
+      if (o.day > end) return;
+      if (!(o.value > 0)) { noPrice.push(o.name); return; }
+      var goods = o.value / (1 + R.uplift), terms = supTerms(o.p.name), base = { po: '', sup: o.name, src: 'planned', tsrc: terms.src, est: true };
+      var d = goods * duty, v = (goods + d) * vat;
+      tranches(terms, { order: o.day, etd: o.arrive - tr, docs: o.arrive - bd, eta: o.arrive }, goods, 0, base, o.day);
+      add(o.arrive, Object.assign({ type: 'customs', amt: d + v, vat: v }, base));
+      add(o.arrive, Object.assign({ type: 'costs', amt: goods * R.cost }, base));
+    });
+    out.sort(function (a, b) { return a.due - b.due || (b.over ? 1 : 0) - (a.over ? 1 : 0); });
+    return { rows: out, Dt: Dt, end: end, R: R, noPrice: noPrice };
+  }
+  var CF_TYPES = { dep: ['دفعة مقدمة', 'Advance', 'var(--accent)'], bal: ['دفعة للمورد', 'Supplier payment', 'var(--next)'], customs: ['جمارك وضريبة استيراد', 'Duty & import VAT', 'var(--urg)'], costs: ['شحن وتخليص ومصاريف', 'Freight, clearance & fees', 'var(--ok)'] };
+  var CF_SRC = { firm: ['أمر معتمد', 'Approved PO'], pending: ['بانتظار الموافقة', 'Awaiting approval'], planned: ['طلب متوقع', 'Planned order'] };
+  function cfState() { return S.cf || (S.cf = { days: 90, type: '', src: '', q: '' }); }
+  function cfFiltered(rows) {
+    var st = cfState(), q = st.q.trim().toLowerCase();
+    return rows.filter(function (x) { return (!st.type || x.type === st.type) && (!st.src || x.src === st.src) && (!q || (x.sup + ' ' + x.po).toLowerCase().indexOf(q) >= 0); });
+  }
+  function cfTable(F) {
+    var rows = cfFiltered(F.rows), tot = rows.reduce(function (a, x) { return a + x.amt; }, 0);
+    return '<div class="card"><div class="scroll"><table><thead><tr><th>' + L('التاريخ', 'Date') + '</th><th>' + L('المورد', 'Supplier') + '</th><th>' + L('أمر الشراء', 'PO') + '</th><th>' + L('النوع', 'Type') + '</th><th>' + L('المصدر', 'Source') + '</th><th class="n">' + L('المبلغ ر.س', 'Amount SAR') + '</th></tr></thead><tbody>' +
+      (rows.length ? rows.map(function (x) {
+        var when = x.over ? '<span class="tag bad">' + L('متأخر منذ ', 'overdue since ') + E.dayIso(x.orig) + '</span>' : '<span class="num">' + E.dayIso(x.due) + '</span>';
+        var ty = L(CF_TYPES[x.type][0], CF_TYPES[x.type][1]) + (x.term ? ' <span class="muted small">' + esc(x.term) + (x.tsrc === 'def' ? L(' · افتراضي', ' · default') : '') + '</span>' : '') + (x.est ? ' <span class="tag">' + L('تقديري', 'est.') + '</span>' : '') + (x.vat ? ' <span class="muted small">' + L('منها ضريبة ', 'incl. VAT ') + f0(x.vat) + '</span>' : '');
+        var po = x.sid ? '<a href="#orders" data-act="edit-ship" data-v="' + esc(x.sid) + '" class="num">' + esc(x.po) + '</a>' : '<span class="muted">—</span>';
+        return '<tr><td>' + when + '</td><td>' + esc(x.sup) + '</td><td>' + po + '</td><td>' + ty + '</td><td><span class="tag' + (x.src === 'firm' ? ' good' : x.src === 'pending' ? ' warn' : '') + '">' + L(CF_SRC[x.src][0], CF_SRC[x.src][1]) + '</span></td><td class="n">' + f0(x.amt) + '</td></tr>';
+      }).join('') + '<tr><td colspan="5"><b>' + L('المجموع', 'Total') + '</b></td><td class="n"><b>' + f0(tot) + '</b></td></tr>' : '<tr><td colspan="6" class="muted">' + L('لا توجد مدفوعات في هذه الفترة.', 'No payments in this period.') + '</td></tr>') + '</tbody></table></div></div>';
+  }
+  function cfWeeks(F) {
+    var n = Math.ceil((F.end - F.Dt + 1) / 7), wk = [];
+    for (var i = 0; i < n; i++) wk.push({ d: F.Dt + i * 7, t: { dep: 0, bal: 0, customs: 0, costs: 0 }, firm: 0, all: 0 });
+    F.rows.forEach(function (x) { var i = Math.floor((x.due - F.Dt) / 7); if (!wk[i]) return; wk[i].t[x.type] += x.amt; wk[i].all += x.amt; if (x.src !== 'planned') wk[i].firm += x.amt; });
+    var max = Math.max.apply(null, wk.map(function (w) { return w.all; }).concat([1])), avg = wk.reduce(function (a, w) { return a + w.all; }, 0) / (wk.length || 1);
+    return '<div style="display:grid;gap:6px">' + wk.map(function (w, i) {
+      var bars = Object.keys(CF_TYPES).map(function (k) { return w.t[k] > 0 ? '<i title="' + esc(L(CF_TYPES[k][0], CF_TYPES[k][1]) + ': ' + f0(w.t[k])) + '" style="display:block;height:100%;width:' + (w.t[k] / max * 100) + '%;background:' + CF_TYPES[k][2] + '"></i>' : ''; }).join('');
+      var peak = w.all > avg * 1.5 && w.all > 0;
+      return '<div style="display:grid;grid-template-columns:110px 1fr 110px;gap:8px;align-items:center;font-size:13px"><span class="num">' + (i === 0 ? L('هذا الأسبوع', 'This week') : E.dayIso(w.d)) + '</span><span style="background:var(--sunken);border-radius:6px;height:16px;overflow:hidden;display:flex">' + bars + '</span><span class="num" style="text-align:end' + (peak ? ';color:var(--crit);font-weight:700' : '') + '">' + f0(w.all) + '</span></div>';
+    }).join('') + '<div class="muted small" style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px">' + Object.keys(CF_TYPES).map(function (k) { return '<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + CF_TYPES[k][2] + '"></i> ' + L(CF_TYPES[k][0], CF_TYPES[k][1]) + '</span>'; }).join('') + '<span style="color:var(--crit)">' + L('بالأحمر: أسبوع أعلى من المتوسط بـ 50%', 'Red: week 50% above average') + '</span></div></div>';
+  }
+  VIEW.cashflow = function () {
+    var st = cfState(), F = cashFlows(st.days), Dt = F.Dt;
+    var sum = function (f) { return F.rows.reduce(function (a, x) { return a + (f(x) ? x.amt : 0); }, 0); };
+    var over = sum(function (x) { return x.over; });
+    var h = '<div class="head"><div><h1>' + L('التدفق النقدي للمشتريات', 'Purchasing cash flow') + '</h1><p>' + L('المبالغ المتوقع دفعها للموردين والجمارك والمصاريف بالتاريخ. دفعات المورد حسب شروط الدفع في بطاقة المورد أو أمر الشراء (مقدم، عند الشحن، عند المستندات، أو بعد أيام من الشحن/الوصول)، والجمارك والمصاريف عند الوصول. إذا لم يُسجَّل تاريخ الشحن يُحسب قبل الوصول بـ ', 'Expected payments to suppliers, customs and costs by date. Supplier payments follow the terms on the supplier card or PO (advance, at ETD, against documents, or days after ETD/arrival); customs and costs at arrival. Without a recorded ETD it is taken as ') + '<b class="num">' + f0(N(S.settings.cfTransit)) + '</b>' + L(' يوماً.', ' days before arrival.') + '</p></div><div class="actions">' +
+      '<select data-cff="days">' + [30, 60, 90, 180].map(function (d) { return '<option value="' + d + '"' + (st.days === d ? ' selected' : '') + '>' + d + L(' يوماً', ' days') + '</option>'; }).join('') + '</select>' +
+      (S.dl ? '<button class="btn" data-act="cf-export">' + L('تصدير Excel', 'Export Excel') + '</button>' : '') + '</div></div>';
+    h += '<div class="tiles">' +
+      tile(L('متأخر الآن', 'Overdue now'), f0(over), L('ر.س مستحق ولم يُدفع', 'SAR due and unpaid'), over ? 'crit' : '') +
+      tile(L('خلال 30 يوماً', 'Next 30 days'), f0(sum(function (x) { return x.due - Dt <= 30; })), L('ر.س · منها معتمد ', 'SAR · approved ') + f0(sum(function (x) { return x.due - Dt <= 30 && x.src === 'firm'; })), 'urg') +
+      (st.days > 30 ? tile(L('خلال ' + st.days + ' يوماً', 'Next ' + st.days + ' days'), f0(sum(function () { return true; })), L('ر.س · منها متوقع ', 'SAR · planned ') + f0(sum(function (x) { return x.src === 'planned'; })), 'acc') : '') +
+      tile(L('جمارك وضريبة استيراد', 'Duty & import VAT'), f0(sum(function (x) { return x.type === 'customs'; })), L('ر.س · الضريبة تُسترد لاحقاً ', 'SAR · VAT reclaimable ') + f0(F.rows.reduce(function (a, x) { return a + (x.vat || 0); }, 0)), '') + '</div>';
+    var notes = [];
+    if (!F.R.costKnown) notes.push(L('لا توجد مصاريف شحن مسجلة في أي أمر، فالمصاريف غير مقدّرة. سجّل المصاريف في الأوامر المستلمة ليتعلم النظام النسبة.', 'No freight/clearance costs are entered on any PO, so costs are not estimated. Enter costs on received POs so the system learns the ratio.'));
+    else notes.push(L('المصاريف غير المسجلة مقدّرة بنسبة ', 'Costs not entered are estimated at ') + '<b class="num">' + pct(F.R.cost, 1) + '</b>' + L(' من قيمة البضاعة (من الأوامر التي فيها مصاريف).', ' of goods value (from POs that have costs).'));
+    var def = {}; F.rows.forEach(function (x) { if (x.tsrc === 'def') def[x.sup] = 1; });
+    if (Object.keys(def).length) notes.push(L('موردون بلا شروط دفع (استُخدم ', 'Suppliers without payment terms (used ') + f0(N(S.settings.cfDeposit)) + '%' + L(' مقدماً): ', ' deposit): ') + Object.keys(def).map(esc).join('، ') + L('. أضف الشروط في بطاقة المورد.', '. Add them on the supplier card.'));
+    if (F.noPrice.length) notes.push(L('غير محسوب لعدم وجود أسعار: ', 'Not counted, no prices: ') + F.noPrice.slice(0, 12).map(esc).join('، ') + (F.noPrice.length > 12 ? '…' : ''));
+    h += '<div class="card"><header><h2>' + L('المدفوعات أسبوعياً', 'Payments by week') + '</h2></header><div class="body">' + cfWeeks(F) + '</div></div>';
+    if (notes.length) h += '<div class="card"><div class="body small">' + notes.map(function (n) { return '<div style="margin:3px 0">• ' + n + '</div>'; }).join('') + '</div></div>';
+    h += '<div class="filters"><input type="search" data-cff="q" placeholder="' + L('بحث بالمورد أو الأمر', 'Search supplier or PO') + '" value="' + esc(st.q) + '">' +
+      '<select data-cff="type"><option value="">' + L('كل الأنواع', 'All types') + '</option>' + Object.keys(CF_TYPES).map(function (k) { return '<option value="' + k + '"' + (st.type === k ? ' selected' : '') + '>' + L(CF_TYPES[k][0], CF_TYPES[k][1]) + '</option>'; }).join('') + '</select>' +
+      '<select data-cff="src"><option value="">' + L('كل المصادر', 'All sources') + '</option>' + Object.keys(CF_SRC).map(function (k) { return '<option value="' + k + '"' + (st.src === k ? ' selected' : '') + '>' + L(CF_SRC[k][0], CF_SRC[k][1]) + '</option>'; }).join('') + '</select></div>';
+    h += '<div id="cf-wrap">' + cfTable(F) + '</div>';
+    return h;
+  };
+  function cfRefresh() { var w = $('#cf-wrap'); if (w) w.innerHTML = cfTable(cashFlows(cfState().days)); }
+  function exportCf() {
+    var a = [['Date', 'Overdue since', 'Supplier', 'PO', 'Type', 'Terms', 'Source', 'Estimated', 'Amount SAR', 'of which VAT']];
+    cfFiltered(cashFlows(cfState().days).rows).forEach(function (x) { a.push([E.dayIso(x.due), x.over ? E.dayIso(x.orig) : '', x.sup, x.po, CF_TYPES[x.type][1], x.term || '', CF_SRC[x.src][1], x.est ? 'Yes' : '', Math.round(x.amt), Math.round(x.vat || 0)]); });
+    return a;
+  }
+
   VIEW.payments = function () {
     var rows = S.shipments.filter(function (s) { var t = stOf(s); return t !== 'draft' && t !== 'pending'; }).map(function (s) { return { s: s, pi: payInfo(s) }; });
     var due = rows.filter(function (r) { return r.pi.priced && r.pi.bal > 0.005; }), bal = due.reduce(function (a, r) { return a + r.pi.balSar; }, 0), paid = rows.reduce(function (a, r) { return a + r.pi.paidSar; }, 0);
@@ -2872,6 +3071,12 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       '<label class="field"><span>' + L('من يعتمد أوامر الشراء', 'Who approves purchase orders') + '</span><select id="s-approver" data-s="approver"' + ro + '><option value="admin"' + (d.approver !== 'manager' ? ' selected' : '') + '>' + L('الأدمن فقط', 'Admin only') + '</option><option value="manager"' + (d.approver === 'manager' ? ' selected' : '') + '>' + L('الأدمن ومدير المشتريات', 'Admin and Purchasing manager') + '</option></select></label>' +
       '<label class="field"><span>' + L('عند استلام الحاوية', 'When a container is received') + '</span><select id="s-sor" data-s="stockOnReceipt"' + ro + '><option value="No"' + (d.stockOnReceipt !== 'Yes' ? ' selected' : '') + '>' + L('المخزون يتحدّث من ملف المخزون فقط', 'Stock is updated from the stock file only') + '</option><option value="Yes"' + (d.stockOnReceipt === 'Yes' ? ' selected' : '') + '>' + L('أضف الكميات المستلمة للمخزون فوراً', 'Add received quantities to stock immediately') + '</option></select></label>' +
       '<label class="field"><span>' + L('بادئة رقم الأمر', 'PO number prefix') + '</span><input type="text" id="s-poPrefix" data-s="poPrefix" value="' + esc(d.poPrefix || 'PO-') + '"' + ro + '></label></div></div></div>';
+    h += '<div class="card"><header><h2>' + L('التدفق النقدي', 'Cash flow') + '</h2></header><div class="body"><div class="grid wide">' +
+      num('cfDeposit', L('الدفعة المقدمة الافتراضية %', 'Default deposit %'), 5, L('تُستخدم للمورد الذي ليس له شروط دفع مثل 30%-70% في بطاقته أو أوامره', 'Used for a supplier with no terms like 30%-70% on its card or POs')) +
+      num('cfBalDays', L('المستندات قبل الوصول بـ (أيام)', 'Documents before arrival (days)'), 1, L('إذا لم يُسجَّل تاريخ المستندات أو الشحن في الأمر', 'When the PO has no documents or shipping date')) +
+      num('cfTransit', L('مدة الشحن البحري (أيام)', 'Sea transit (days)'), 1, L('لحساب تاريخ الشحن ETD من تاريخ الوصول إذا لم يُسجَّل', 'To work out ETD from the arrival date when ETD is not recorded')) +
+      '<label class="field"><span>' + L('إضافة الطلبات المتوقعة من تقويم الطلبات', 'Include planned orders from the order calendar') + '</span><select id="s-cfPlanned" data-s="cfPlanned"' + ro + '><option value="Yes"' + (d.cfPlanned !== 'No' ? ' selected' : '') + '>' + L('نعم', 'Yes') + '</option><option value="No"' + (d.cfPlanned === 'No' ? ' selected' : '') + '>' + L('لا، الأوامر الحالية فقط', 'No, existing POs only') + '</option></select></label></div></div></div>';
+    h += termsCard();
     h += '<div class="card"><header><h2>' + L('حساب متوسط المبيعات تلقائياً', 'Automatic average sales') + '</h2></header><div class="body"><div class="grid wide">' +
       num('avgMonths', L('عدد الأشهر الداخلة في المتوسط', 'Months included in the average'), 1, L('الأشهر المكتملة قبل شهر تاريخ المخزون', 'Completed months before the stock-date month')) +
       '<label class="field"><span>' + L('طريقة الحساب', 'Method') + '</span><select id="s-avgMethod" data-s="avgMethod"' + ro + '><option value="simple"' + (d.avgMethod !== 'weighted' ? ' selected' : '') + '>' + L('متوسط بسيط', 'Simple average') + '</option><option value="weighted"' + (d.avgMethod === 'weighted' ? ' selected' : '') + '>' + L('مرجّح: الأشهر الأحدث وزنها أكبر', 'Weighted: recent months count more') + '</option></select></label></div>' +
@@ -3295,9 +3500,10 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     'save-settings': function () {
       if (!S.isAdmin) return toast(L('تغيير القواعد متاح للأدمن فقط.', 'Only an Admin can change the rules.'));
       var d = clone(S.draftSettings), bad = null;
-      ['safety', 'overAdd', 'hold', 'reduce', 'critical', 'window', 'minCover', 'maxCover', 'ceiling', 'minFill', 'vatPct', 'dutyPct', 'fx', 'avgMonths'].forEach(function (k) { var n = numOrNull(d[k]); if (n === null || n < 0) bad = k; d[k] = n; });
+      ['safety', 'overAdd', 'hold', 'reduce', 'critical', 'window', 'minCover', 'maxCover', 'ceiling', 'minFill', 'cfDeposit', 'cfBalDays', 'cfTransit', 'vatPct', 'dutyPct', 'fx', 'avgMonths'].forEach(function (k) { var n = numOrNull(d[k]); if (n === null || n < 0) bad = k; d[k] = n; });
       if (bad) return toast('أكمل كل الحقول الرقمية بقيم صحيحة.');
       if (!d.date) return toast('حدّد تاريخ المخزون.');
+      if (d.cfDeposit > 100) return toast(L('الدفعة المقدمة بين 0 و 100%.', 'Deposit must be between 0 and 100%.'));
       if (d.minFill > 1) return toast(L('أدنى امتلاء للحاوية بين 0 و 1.', 'Minimum container fill must be between 0 and 1.'));
       if (d.minCover > d.maxCover) return toast('أدنى تغطية يجب ألا تزيد على أعلى تغطية.');
       d.costTemplate = d.costTemplate.filter(function (c) { return String(c.name || '').trim(); });
@@ -3328,6 +3534,20 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       });
       write(function () { return S.db.doc('config/settings').update({ seasons: clean }); }).then(function () { S.seasonDraft = null; toast(L('تم حفظ المواسم', 'Seasons saved')); }).catch(fail);
     },
+    'tm-save': function () {
+      if (!S.isAdmin) return toast(L('للأدمن فقط.', 'Admin only.'));
+      var known = {}, jobs = [], bad = []; supNames().forEach(function (n) { known[n] = 1; });
+      tmRows().forEach(function (r) {
+        if (!tmNames(r).length) return;
+        if (!parseTerms(r.terms)) { bad.push(r.sheet); return; }
+        tmNames(r).forEach(function (n) { if (!known[n]) { bad.push(n); return; } jobs.push({ n: n, t: String(r.terms).trim() }); });
+      });
+      if (bad.length) return toast(L('صحّح أولاً: ', 'Fix first: ') + bad.join('، '));
+      if (!jobs.length) return toast(L('لا يوجد صف مربوط بمورد.', 'No row is mapped to a supplier.'));
+      write(function () { return Promise.all(jobs.map(function (j) { var cur = clone(supDoc(j.n)); delete cur.id; return S.db.doc('suppliers/' + supId(j.n)).set(Object.assign({ name: j.n, currency: S.settings.currency, fx: S.settings.fx }, cur, { payTerms: j.t })); })); })
+        .then(function () { toast(L('تم حفظ شروط الدفع لـ ', 'Payment terms saved for ') + jobs.length + L(' مورد', ' suppliers')); }).catch(fail);
+    },
+    'cf-export': function () { exportXlsx('Cash flow', 'SAK-cash-flow', exportCf()); },
     'cal-export': function () { exportXlsx('Orders', 'SAK-order-calendar', exportCal()); },
     'se-export': function () { exportXlsx('Season', 'SAK-season', exportSeason()); },
     'db-export': function () { exportXlsx('KPIs', 'SAK-dashboard', exportDashboard()); },
@@ -3366,6 +3586,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     if (ds.ucf) { ucState()[ds.ucf] = val; ucRefresh(); return; }
     if (ds.ssf) { ssState()[ds.ssf] = val; seasonRefresh(); return; }
     if (ds.nosplit !== undefined && S.canWrite) { var ns = Object.assign({}, S.settings.noSplit || {}); if (val) ns[ds.nosplit] = true; else delete ns[ds.nosplit]; write(function () { return S.db.doc('config/settings').update({ noSplit: ns }); }).catch(fail); return; }
+    if (ds.cff) { var cs = cfState(); cs[ds.cff] = ds.cff === 'days' ? +val : val; if (ds.cff === 'days') render(); else cfRefresh(); return; }
     if (ds.dbf) { dbState()[ds.dbf] = val; dbRefresh(); return; }
     if (ds.se && S.seasonDraft) { var sx = S.seasonDraft[+ds.i]; if (sx) { sx[ds.se] = ds.se === 'up' ? numOrNull(val) : val; if (ds.se !== 'name') seasonRefresh(); } return; }
     if (ds.seb && S.seasonDraft) { var sb = S.seasonDraft[+ds.i]; if (sb) { sb.brands = sb.brands || {}; sb.brands[ds.seb] = numOrNull(val); } return; }
@@ -3386,6 +3607,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       write(function () { return S.db.doc('config/roles').set({ roles: rr }); }).then(function () { toast(L('تم تحديث الدور', 'Role updated')); }).catch(fail);
       return;
     }
+    if (ds.tm) { var tp = ds.tm.split(':'), tr0 = tmRows()[+tp[0]]; tr0[tp[1]] = val; var th = $('#tm-h-' + tp[0]); if (th) th.innerHTML = tmHint(tr0); return; }
     if (ds.sp && S.supDrawer) { S.supDrawer.d[ds.sp] = val; return; }
     if (S.editor && ds.p) { var pm = S.editor.payments[+ds.i]; pm[ds.p] = ds.p === 'amount' ? numOrNull(val) : val; refreshEditor(); return; }
     if (S.editor && (ds.e || ds.l || ds.c)) {
