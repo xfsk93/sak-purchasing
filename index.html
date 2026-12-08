@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261208174702">
+<meta name="sak-build" content="20261208181139">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1323,9 +1323,9 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       { name: 'غرامات تأخير / أخرى · Detention / other', basis: 'container', cif: false, cur: 'SAR' }
     ]
   };
-  var NAV = [['home', 'الرئيسية', 'Home'], ['dashboard', 'لوحة المؤشرات', 'Dashboard'], ['seasons', 'المواسم', 'Seasons'], ['calendar', 'تقويم الطلبات', 'Order calendar'], ['plan', 'ماذا نشتري', 'What to buy'], ['orders', 'أوامر الشراء', 'Purchase orders'], ['transfers', 'توزيع المخزون', 'Stock transfers'], ['suppliers', 'الموردون', 'Suppliers'], ['payments', 'المدفوعات', 'Payments'], ['cashflow', 'التدفق النقدي', 'Cash flow'], ['unit-costs', 'التكلفة', 'Costs'], ['sales', 'المبيعات', 'Sales'], ['stock', 'المخزون', 'Stock'], ['packaging', 'التغليف والطبليات', 'Packaging & pallets'], ['setup', 'الإعداد', 'Setup']];
+  var NAV = [['home', 'الرئيسية', 'Home'], ['dashboard', 'لوحة المؤشرات', 'Dashboard'], ['seasons', 'المواسم', 'Seasons'], ['calendar', 'تقويم الطلبات', 'Order calendar'], ['plan', 'ماذا نشتري', 'What to buy'], ['orders', 'أوامر الشراء', 'Purchase orders'], ['transfers', 'توزيع المخزون', 'Stock transfers'], ['suppliers', 'الموردون', 'Suppliers'], ['finance', 'المالية', 'Finance'], ['unit-costs', 'التكلفة', 'Costs'], ['sales', 'المبيعات', 'Sales'], ['stock', 'المخزون', 'Stock'], ['packaging', 'التغليف والطبليات', 'Packaging & pallets'], ['setup', 'الإعداد', 'Setup']];
   var VIEWS = NAV;
-  var ALIAS = { overview: ['home'], items: ['plan', 'planTab', 'items'], containers: ['plan', 'planTab', 'suppliers'], tracking: ['orders', 'ordTab', 'timeline'], shipments: ['orders', 'ordTab', 'list'], data: ['setup', 'setTab', 'data'], 'monthly-sales': ['sales'], rules: ['setup', 'setTab', 'rules'] };
+  var ALIAS = { overview: ['home'], items: ['plan', 'planTab', 'items'], containers: ['plan', 'planTab', 'suppliers'], tracking: ['orders', 'ordTab', 'timeline'], shipments: ['orders', 'ordTab', 'list'], data: ['setup', 'setTab', 'data'], 'monthly-sales': ['sales'], rules: ['setup', 'setTab', 'rules'], payments: ['finance', 'finTab', 'payments'], cashflow: ['finance', 'finTab', 'cashflow'], budget: ['finance', 'finTab', 'budget'] };
   var HELP = {
     home: [['المسار في الأعلى يوضح أين يقف كل أمر شراء من الحاجة حتى الدفع.', 'ابدأ ببطاقات «ماذا أفعل الآن» وكل بطاقة تفتح مكان العمل.', 'الروتين الأسبوعي: حدّث المخزون والمبيعات، أنشئ الأوامر، ثم تابعها.'],
       ['The flow at the top shows where every PO stands, from need to payment.', 'Start with the "What to do now" cards; each opens the place to act.', 'Weekly routine: update stock and sales, create POs, then follow them.']],
@@ -1350,7 +1350,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     db: null, user: null, dl: null, canWrite: false, isAdmin: false, isOwner: false, platWrite: true, role: 'none', roles: {}, members: [], profiles: {}, nodb: false, slow: false, err: '',
     loaded: { settings: false, skus: false, ships: false },
     settings: clone(DEF), skus: [], shipments: [],
-    canApprove: false, uid: null, suppliers: [], supDrawer: null, planTab: 'suppliers', ordTab: 'board', setTab: 'data', poTab: 'items', help: true,
+    canApprove: false, uid: null, suppliers: [], supDrawer: null, planTab: 'suppliers', finTab: 'payments', ordTab: 'board', setTab: 'data', poTab: 'items', help: true,
     view: 'home', f: { q: '', sup: '*', st: '' }, shipFilter: 'all', trk: '', simple: true, simp: null,
     drawer: null, editor: null, draftSettings: null, imp: null, busy: false
   };
@@ -1688,7 +1688,9 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     plan: '<path d="M2.5 4h2l2 9h8.5l1.5-6H6"/><circle cx="8" cy="16.3" r="1"/><circle cx="14" cy="16.3" r="1"/>',
     orders: '<rect x="4" y="3" width="12" height="14" rx="2"/><path d="M7 7h6M7 10h6M7 13h4"/>',
     suppliers: '<circle cx="7.5" cy="7" r="3"/><path d="M2 17c0-3 2.5-5 5.5-5s5.5 2 5.5 5M14 4.5a3 3 0 0 1 0 5M15.5 12.5c1.6.7 2.5 2.3 2.5 4.5"/>',
+    budget: '<circle cx="10" cy="10" r="7"/><path d="M10 3v7l5 4"/>',
     cashflow: '<path d="M3 15.5h14"/><path d="M5 12.5v3M8.5 9.5v6M12 11v4.5M15.5 6.5v9"/><path d="M4 8l4-3.5 3 2L16 3"/>',
+    finance: '<rect x="2.5" y="5" width="15" height="10" rx="2"/><path d="M2.5 8.5h15M6 12h3"/>',
     payments: '<rect x="2.5" y="5" width="15" height="10" rx="2"/><path d="M2.5 8.5h15M6 12h3"/>',
     'unit-costs': '<path d="M10.5 3H17v6.5L9.5 17 3 10.5z"/><circle cx="13.5" cy="6.5" r="1"/>',
     sales: '<path d="M3 16.5h14M5 13.5V10M9 13.5V6M13 13.5V8.5M17 4l-4 3.5-4-2.5-4 3"/>',
@@ -1697,7 +1699,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     packaging: '<rect x="4" y="3" width="5" height="5"/><rect x="11" y="3" width="5" height="5"/><rect x="4" y="9.5" width="5" height="5"/><rect x="11" y="9.5" width="5" height="5"/><path d="M2.5 16.5h15M4 18.5v-2M10 18.5v-2M16 18.5v-2"/>',
     setup: '<circle cx="10" cy="10" r="2.5"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/>'
   };
-  var GROUPS = [[['نظرة عامة', 'Overview'], ['home', 'dashboard']], [['التخطيط', 'Planning'], ['plan', 'calendar', 'seasons', 'transfers']], [['المشتريات', 'Purchasing'], ['orders', 'suppliers', 'payments', 'cashflow', 'unit-costs']], [['البيانات', 'Data'], ['sales', 'stock', 'packaging']], [['النظام', 'System'], ['setup']]];
+  var GROUPS = [[['نظرة عامة', 'Overview'], ['home', 'dashboard']], [['التخطيط', 'Planning'], ['plan', 'calendar', 'seasons', 'transfers']], [['المشتريات', 'Purchasing'], ['orders', 'suppliers', 'finance', 'unit-costs']], [['البيانات', 'Data'], ['sales', 'stock', 'packaging']], [['النظام', 'System'], ['setup']]];
   function renderRail() {
     var td = E.dayNum(todayIso());
     var late = S.shipments.filter(function (s) { return onOrder(s) && s.eta && E.dayNum(s.eta) < td; }).length;
@@ -1712,7 +1714,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
         return '<a href="#' + id + '"' + (S.view === id ? ' aria-current="page"' : '') + '><svg viewBox="0 0 20 20" aria-hidden="true">' + ICON[id] + '</svg><span>' + L(v[1], v[2]) + '</span>' + (c ? '<span class="count num">' + c + '</span>' : '') + '</a>';
       }).join('');
     }).join('');
-    var hp = HELP[S.view];
+    var hp = HELP[S.view === 'finance' ? S.finTab : S.view];
     $('#helper').innerHTML = hp && S.help && !(S.view === 'orders' && S.editor) ? '<b>' + L('كيف تعمل هذه الصفحة', 'How this page works') + '</b><ol>' + hp[LANG === 'en' ? 1 : 0].map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ol><button class="btn sm" data-act="help" type="button">' + L('إخفاء', 'Hide') + '</button>' : '';
     $('#helpbtn').innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M7.8 8a2.3 2.3 0 1 1 3.3 2.1c-.7.4-1.1.9-1.1 1.7M10 14.3v.2"/></svg><span>' + (S.help ? L('إخفاء المساعدة', 'Hide help') : L('إظهار المساعدة', 'Show help')) + '</span>';
     $('#lang').innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M2.5 10h15M10 2.5c2.5 2.5 2.5 12.500 0 15M10 2.5c-2.5 2.5-2.5 12.5 0 15"/></svg><span>' + L('English', 'العربية') + '</span>';
@@ -2094,10 +2096,10 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   }
   function roleName(r) { return r === 'admin' ? L('أدمن', 'Admin') : r === 'manager' ? L('مدير مشتريات', 'Purchasing manager') : r === 'operations' ? L('العمليات', 'Operations') : L('عرض فقط', 'View only'); }
   /* Pages per role (owner 2026-12-03). Operations: transfers, sales, stock (view only) and packaging (can edit). Manager: all but transfers and packaging. */
-  var ROLE_VIEWS = { operations: ['transfers', 'sales', 'stock', 'packaging'], manager: ['home', 'plan', 'calendar', 'seasons', 'orders', 'suppliers', 'payments', 'unit-costs', 'sales', 'stock', 'setup'] };
+  var ROLE_VIEWS = { operations: ['transfers', 'sales', 'stock', 'packaging'], manager: ['home', 'plan', 'calendar', 'seasons', 'orders', 'suppliers', 'finance', 'unit-costs', 'sales', 'stock', 'setup'] };
   /* Operations may edit only barcode / TI / HI (Packaging page); the database enforces the same (sak_guard_ops). */
   function canPack() { return S.canWrite || (S.platWrite && S.role === 'operations'); }
-  var ADMIN_ONLY = { dashboard: 1, cashflow: 1 };   // owner 2026-12-07: dashboard for admin only
+  var ADMIN_ONLY = { dashboard: 1 };   // owner 2026-12-07: dashboard for admin only
   function canSee(v) { if (ADMIN_ONLY[v] && S.role !== 'admin') return false; var a = ROLE_VIEWS[S.role]; return !a || a.indexOf(v) >= 0; }
   function homeView() { var a = ROLE_VIEWS[S.role]; return a && a.indexOf('home') < 0 ? a[0] : 'home'; }
   function applyRole() {
@@ -2453,6 +2455,12 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     if (S.editor) return editorHtml();
     return tabs('ordTab', [['board', 'لوحة المراحل', 'Stage board'], ['timeline', 'مواعيد الوصول', 'Arrival timeline'], ['list', 'القائمة والتكلفة', 'List & cost']]) + (S.ordTab === 'timeline' ? VIEW.tracking() : S.ordTab === 'list' ? VIEW.shipments() : VIEW.board());
   };
+  VIEW.finance = function () {
+    var list = [['payments', 'المدفوعات', 'Payments']];
+    if (S.role === 'admin') list.push(['cashflow', 'التدفق النقدي', 'Cash flow'], ['budget', 'ميزانية الشراء', 'Budget']);
+    if (!list.some(function (t) { return t[0] === S.finTab; })) S.finTab = 'payments';
+    return tabs('finTab', list) + (S.finTab === 'cashflow' ? VIEW.cashflow() : S.finTab === 'budget' ? VIEW.budget() : VIEW.payments());
+  };
   VIEW.plan = function () { return tabs('planTab', [['suppliers', 'حسب المورد', 'By supplier'], ['items', 'كل الأصناف', 'All items']]) + (S.planTab === 'items' ? VIEW.items() : VIEW.containers()); };
   VIEW.setup = function () { return tabs('setTab', [['data', 'تحديث البيانات', 'Update data'], ['rules', 'القواعد', 'Rules'], ['users', 'المستخدمون', 'Users'], ['look', 'المظهر', 'Appearance']]) + (S.setTab === 'rules' ? VIEW.rules() : S.setTab === 'users' ? VIEW.users() : S.setTab === 'look' ? VIEW.look() : VIEW.data()); };
   VIEW.home = function () { return VIEW.overview(); };
@@ -2620,7 +2628,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     if (S.settings.cfPlanned !== 'No') orderCal().forEach(function (o) {
       if (o.day > end) return;
       if (!(o.value > 0)) { noPrice.push(o.name); return; }
-      var goods = o.value / (1 + R.uplift), terms = supTerms(o.p.name), base = { po: '', sup: o.name, src: 'planned', tsrc: terms.src, est: true };
+      var goods = o.value / (1 + R.uplift), terms = supTerms(o.p.name), base = { po: '', sup: o.name, src: 'planned', tsrc: terms.src, est: true, key: o.name, oday: o.day, urg: !!o.urg, items: (o.items || []).map(function (r) { return r.code; }) };
       var d = goods * duty, v = (goods + d) * vat;
       tranches(terms, { order: o.day, etd: o.arrive - tr, docs: o.arrive - bd, eta: o.arrive }, goods, 0, base, o.day);
       add(o.arrive, Object.assign({ type: 'customs', amt: d + v, vat: v }, base));
@@ -2689,6 +2697,104 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     cfFiltered(cashFlows(cfState().days).rows).forEach(function (x) { a.push([E.dayIso(x.due), x.over ? E.dayIso(x.orig) : '', x.sup, x.po, CF_TYPES[x.type][1], x.term || '', CF_SRC[x.src][1], x.est ? 'Yes' : '', Math.round(x.amt), Math.round(x.vat || 0)]); });
     return a;
   }
+
+  /* ---------- Purchasing budget / open-to-buy (2026-12-08, owner: "Build the budget") ----------
+     Monthly cash budget for purchases (settings.budget = {monthly, months:{YYYY-MM: SAR}}) against the cash-flow forecast
+     for the current month + 5. Approved and pending POs are committed. Planned orders (order calendar) are ranked:
+     urgent (critical/urgent items) never moved; otherwise by the ABC class holding most of the order's sales value.
+     When a month is over budget the lowest-priority planned order paying in that month is moved 30 days (max 90), C first,
+     larger first, until the month fits. A move longer than the safety stock (settings.safety months) is flagged as a stock-out risk. */
+  function budMonths() {
+    var Dt = calToday(), y = +E.dayIso(Dt).slice(0, 4), m = +E.dayIso(Dt).slice(5, 7), out = [];
+    for (var i = 0; i < 6; i++) {
+      var k = y + '-' + (m < 10 ? '0' : '') + m, ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1;
+      out.push({ m: k, a: E.dayNum(k + '-01'), b: E.dayNum(ny + '-' + (nm < 10 ? '0' : '') + nm + '-01') - 1 });
+      y = ny; m = nm;
+    }
+    return out;
+  }
+  function budOf(m) { var b = S.settings.budget || {}, v = (b.months || {})[m]; return v !== undefined && v !== null && v !== '' ? N(v) : (b.monthly > 0 ? N(b.monthly) : null); }
+  function budgetPlan() {
+    var Dt = calToday(), ms = budMonths(), F = cashFlows(ms[5].b - Dt), abc = {}, val = {};
+    kpiRows().forEach(function (x) { abc[x.code] = x.abc; val[x.code] = x.salesVal || 0; });
+    var orders = {}, list = [];
+    F.rows.forEach(function (x) {
+      if (x.src !== 'planned') return;
+      var o = orders[x.key] || (orders[x.key] = { key: x.key, sup: x.sup, day: x.oday, urg: x.urg, items: x.items || [], flows: [], amt: 0 });
+      o.flows.push(x); o.amt += x.amt;
+    });
+    Object.keys(orders).forEach(function (k) {
+      var o = orders[k], mix = { A: 0, B: 0, C: 0 };
+      o.items.forEach(function (c) { if (mix[abc[c]] !== undefined) mix[abc[c]] += val[c]; });
+      var tot = mix.A + mix.B + mix.C;
+      o.mix = mix; o.cls = tot > 0 ? ['A', 'B', 'C'].sort(function (a, b) { return mix[b] - mix[a]; })[0] : 'C';
+      o.prio = o.urg ? 0 : { A: 1, B: 2, C: 3 }[o.cls];
+      list.push(o);
+    });
+    var idx = function (day) { if (day < ms[0].a) return 0; for (var i = 0; i < ms.length; i++) if (day <= ms[i].b) return i; return -1; };
+    var shift = {}, sugg = [], stuck = {}, maxShift = function (o) { return o.cls === 'C' ? 60 : 30; };
+    function totals(withShift) {
+      var t = ms.map(function () { return { firm: 0, pend: 0, plan: 0 }; });
+      F.rows.forEach(function (x) {
+        var i = idx(x.due + (withShift && x.src === 'planned' ? (shift[x.key] || 0) : 0)); if (i < 0) return;
+        t[i][x.src === 'firm' ? 'firm' : x.src === 'pending' ? 'pend' : 'plan'] += x.amt;
+      });
+      return t;
+    }
+    for (var i = 0, guard = 0; i < ms.length && guard < 60; i++) {
+      var bud = budOf(ms[i].m); if (bud === null) continue;
+      var t0 = totals(true)[i], movable = 0;
+      list.forEach(function (o) { if (o.urg || (shift[o.key] || 0) >= maxShift(o)) return; o.flows.forEach(function (x) { if (idx(x.due + (shift[o.key] || 0)) === i) movable += x.amt; }); });
+      if (t0.firm + t0.pend + t0.plan - movable > bud + 0.5) { stuck[ms[i].m] = t0.firm + t0.pend + t0.plan - movable - bud; continue; }
+      while (guard++ < 60) {
+        var t = totals(true)[i]; if (t.firm + t.pend + t.plan <= bud) break;
+        var cand = list.filter(function (o) { return !o.urg && (shift[o.key] || 0) < maxShift(o) && o.flows.some(function (x) { return idx(x.due + (shift[o.key] || 0)) === i; }); })
+          .sort(function (a, b) { return b.prio - a.prio || b.amt - a.amt; });
+        if (!cand.length) break;
+        var c = cand[0], was = shift[c.key] || 0; shift[c.key] = was + 30;
+        sugg = sugg.filter(function (s) { return s.o !== c; }); sugg.push({ o: c, from: c.day, to: c.day + shift[c.key], days: shift[c.key] });
+      }
+    }
+    var before = totals(false), after = totals(true);
+    var rows = ms.map(function (x, i) { var b = before[i], a = after[i]; return { m: x.m, budget: budOf(x.m), firm: b.firm, pend: b.pend, plan: b.plan, total: b.firm + b.pend + b.plan, after: a.firm + a.pend + a.plan }; });
+    rows.forEach(function (r) { r.stuck = stuck[r.m] || 0; });
+    return { months: rows, orders: list.sort(function (a, b) { return a.day - b.day; }), sugg: sugg, F: F, safety: N(S.settings.safety) };
+  }
+  var PRIO = [['عاجل', 'Urgent', 'bad'], ['A', 'A', 'good'], ['B', 'B', ''], ['C', 'C', 'warn']];
+  function monthName(m) { var n = +m.slice(5, 7) - 1; return L(['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'][n], ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][n]) + ' ' + m.slice(0, 4); }
+  VIEW.budget = function () {
+    var P = budgetPlan(), b = S.settings.budget || {}, ro = S.isAdmin ? '' : ' disabled', dr = S.budDraft || (S.budDraft = { monthly: b.monthly || '', months: clone(b.months || {}) });
+    var sum = function (k) { return P.months.reduce(function (a, x) { return a + (x[k] || 0); }, 0); }, hasBud = P.months.some(function (x) { return x.budget !== null; });
+    var h = '<div class="head"><div><h1>' + L('ميزانية الشراء', 'Purchasing budget') + '</h1><p>' + L('سقف شهري لمدفوعات المشتريات (للموردين والجمارك والمصاريف) مقابل توقع التدفق النقدي. الأوامر المعتمدة وبانتظار الموافقة ملتزم بها. الطلبات المتوقعة تُرتّب: العاجل أولاً ثم A ثم B ثم C، وإذا تجاوز شهر الميزانية يُقترح تأجيل الأقل أولوية 30 يوماً.', 'A monthly cap on purchase payments (suppliers, customs and costs) against the cash-flow forecast. Approved and pending POs are committed. Planned orders are ranked urgent, then A, B, C; when a month is over budget the lowest-priority order is suggested to move 30 days.') + '</p></div>' +
+      (S.isAdmin ? '<div class="actions"><button class="btn primary" data-act="bud-save">' + L('حفظ الميزانية', 'Save budget') + '</button></div>' : '') + '</div>';
+    h += '<div class="card"><div class="body"><label class="field" style="max-width:320px"><span>' + L('الميزانية الشهرية الافتراضية (ر.س)', 'Default monthly budget (SAR)') + '</span><input type="number" step="10000" data-bud="monthly" value="' + esc(dr.monthly) + '"' + ro + '><span>' + L('تُستخدم لكل شهر ما لم تحدد مبلغاً خاصاً له في الجدول', 'Used for every month unless you set a month\'s own amount in the table') + '</span></label></div></div>';
+    if (!hasBud) h += '<div class="note">' + L('حدّد الميزانية الشهرية لتظهر المقارنة واقتراحات التأجيل. الجدول يعرض المدفوعات المتوقعة الآن.', 'Set the monthly budget to see the comparison and deferral suggestions. The table shows expected payments now.') + '</div>';
+    var overN = P.months.filter(function (x) { return x.budget !== null && x.after > x.budget + 0.5; }).length;
+    h += '<div class="tiles">' +
+      tile(L('ميزانية 6 أشهر', 'Budget, 6 months'), hasBud ? f0(sum('budget')) : '—', L('ر.س', 'SAR'), 'acc') +
+      tile(L('ملتزم به', 'Committed'), f0(sum('firm') + sum('pend')), L('ر.س أوامر معتمدة وبانتظار الموافقة', 'SAR approved + pending POs'), '') +
+      tile(L('طلبات متوقعة', 'Planned orders'), f0(sum('plan')), L('ر.س من تقويم الطلبات', 'SAR from the order calendar'), '') +
+      tile(L('أشهر فوق الميزانية', 'Months over budget'), hasBud ? f0(overN) : '—', L('بعد التأجيلات المقترحة', 'after suggested deferrals'), overN ? 'crit' : '') + '</div>';
+    h += '<div class="card"><header><h2>' + L('الأشهر', 'Months') + '</h2></header><div class="scroll"><table><thead><tr><th>' + L('الشهر', 'Month') + '</th><th>' + L('الميزانية', 'Budget') + '</th><th class="n">' + L('أوامر معتمدة', 'Approved POs') + '</th><th class="n">' + L('بانتظار الموافقة', 'Pending') + '</th><th class="n">' + L('طلبات متوقعة', 'Planned') + '</th><th class="n">' + L('المجموع', 'Total') + '</th><th class="n">' + L('المتبقي / التجاوز', 'Left / over') + '</th><th class="n">' + L('بعد التأجيل', 'After deferrals') + '</th></tr></thead><tbody>' +
+      P.months.map(function (x) {
+        var left = x.budget === null ? null : x.budget - x.total, leftA = x.budget === null ? null : x.budget - x.after;
+        var cell = function (v) { return v === null ? '<span class="muted">—</span>' : '<span style="color:' + (v < -0.5 ? 'var(--crit)' : 'var(--ok)') + ';font-weight:600">' + (v < -0.5 ? L('تجاوز ', 'over ') + f0(-v) : f0(v)) + '</span>'; };
+        return '<tr><td><b>' + monthName(x.m) + '</b></td><td><input type="number" step="10000" data-bud="m:' + x.m + '" value="' + esc(dr.months[x.m] === undefined ? '' : dr.months[x.m]) + '" placeholder="' + (dr.monthly ? f0(N(+dr.monthly)) : '—') + '" style="width:120px"' + ro + '></td><td class="n">' + f0(x.firm) + '</td><td class="n">' + f0(x.pend) + '</td><td class="n">' + f0(x.plan) + '</td><td class="n"><b>' + f0(x.total) + '</b></td><td class="n">' + cell(left) + '</td><td class="n">' + cell(leftA) + (x.stuck ? '<div class="small muted">' + L('الملتزم والعاجل وحدهما فوق الميزانية', 'Committed + urgent alone exceed it') + '</div>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div></div>';
+    if (P.sugg.length) h += '<div class="card"><header><h2>' + L('اقتراحات التأجيل', 'Suggested deferrals') + '</h2><span class="muted small">' + L('أقل أولوية أولاً (C ثم B ثم A)، ولا يُؤجَّل العاجل', 'Lowest priority first (C, then B, then A); urgent orders are never moved') + '</span></header><div class="scroll"><table><thead><tr><th>' + L('المورد', 'Supplier') + '</th><th>' + L('الأولوية', 'Priority') + '</th><th>' + L('موعد الطلب', 'Order date') + '</th><th>' + L('يؤجل إلى', 'Move to') + '</th><th class="n">' + L('المبلغ ر.س', 'Amount SAR') + '</th><th>' + L('المخاطرة', 'Risk') + '</th></tr></thead><tbody>' +
+      P.sugg.map(function (s) {
+        var p = PRIO[s.o.prio], risk = s.days > P.safety * 30 ? '<span class="tag bad">' + L('قد ينفد: التأجيل أطول من مخزون الأمان', 'May run out: longer than safety stock') + '</span>' : '<span class="tag good">' + L('ضمن مخزون الأمان', 'Within safety stock') + '</span>';
+        return '<tr><td><b>' + esc(s.o.sup) + '</b></td><td><span class="tag ' + p[2] + '">' + L(p[0], p[1]) + '</span></td><td class="num">' + E.dayIso(s.from) + '</td><td class="num">' + E.dayIso(s.to) + ' <span class="muted small">(+' + s.days + L(' يوم', ' d') + ')</span></td><td class="n">' + f0(s.o.amt) + '</td><td>' + risk + '</td></tr>';
+      }).join('') + '</tbody></table></div></div>';
+    if (P.months.some(function (x) { return x.stuck; })) h += '<div class="note">' + L('في بعض الأشهر الأوامر المعتمدة والعاجلة وحدها تتجاوز الميزانية، فالتأجيل لا يكفي. الحلول: التفاوض على تأخير دفعات الموردين، أو تقسيم الشحنات، أو رفع ميزانية ذلك الشهر.', 'In some months approved and urgent orders alone exceed the budget, so deferring is not enough. Options: negotiate later supplier payments, split shipments, or raise that month\'s budget.') + '</div>';
+    else if (hasBud && !P.sugg.length) h += '<div class="card"><div class="body">' + (overN ? L('المدفوعات الملتزم بها أو الطلبات العاجلة وحدها تتجاوز الميزانية، فلا يوجد ما يُؤجَّل. الحل: التفاوض على الشروط أو تقسيم الشحنات أو رفع الميزانية.', 'Committed payments or urgent orders alone exceed the budget, so nothing can be moved. Options: renegotiate terms, split shipments or raise the budget.') : L('كل الأشهر ضمن الميزانية.', 'All months are within budget.')) + '</div></div>';
+    h += '<div class="card"><header><h2>' + L('الطلبات المتوقعة حسب الأولوية', 'Planned orders by priority') + '</h2><span class="muted small">' + L('الأولوية من تصنيف ABC للأصناف (حسب قيمة مبيعاتها)', 'Priority from the items\' ABC class (by sales value)') + '</span></header><div class="scroll"><table><thead><tr><th>' + L('المورد', 'Supplier') + '</th><th>' + L('موعد الطلب', 'Order date') + '</th><th>' + L('الأولوية', 'Priority') + '</th><th class="n">' + L('أصناف', 'Items') + '</th><th class="n">A %</th><th class="n">B %</th><th class="n">C %</th><th class="n">' + L('المدفوعات خلال 6 أشهر', 'Payments, 6 months') + '</th></tr></thead><tbody>' +
+      (P.orders.length ? P.orders.slice().sort(function (a, b) { return a.prio - b.prio || a.day - b.day; }).map(function (o) {
+        var p = PRIO[o.prio], t = o.mix.A + o.mix.B + o.mix.C, sh = function (k) { return t > 0 ? pct(o.mix[k] / t, 0) : '—'; };
+        return '<tr><td><b>' + esc(o.sup) + '</b></td><td class="num">' + E.dayIso(o.day) + '</td><td><span class="tag ' + p[2] + '">' + L(p[0], p[1]) + '</span></td><td class="n">' + o.items.length + '</td><td class="n">' + sh('A') + '</td><td class="n">' + sh('B') + '</td><td class="n">' + sh('C') + '</td><td class="n">' + f0(o.amt) + '</td></tr>';
+      }).join('') : '<tr><td colspan="8" class="muted">' + L('لا توجد طلبات متوقعة بأسعار معروفة.', 'No planned orders with known prices.') + '</td></tr>') + '</tbody></table></div></div>';
+    return h;
+  };
 
   VIEW.payments = function () {
     var rows = S.shipments.filter(function (s) { var t = stOf(s); return t !== 'draft' && t !== 'pending'; }).map(function (s) { return { s: s, pi: payInfo(s) }; });
@@ -3545,6 +3651,14 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       });
       write(function () { return S.db.doc('config/settings').update({ seasons: clean }); }).then(function () { S.seasonDraft = null; toast(L('تم حفظ المواسم', 'Seasons saved')); }).catch(fail);
     },
+    'bud-save': function () {
+      if (!S.isAdmin) return toast(L('للأدمن فقط.', 'Admin only.'));
+      var d = S.budDraft || {}, mo = numOrNull(d.monthly), months = {};
+      if (mo !== null && mo < 0) return toast(L('الميزانية لا تكون سالبة.', 'Budget cannot be negative.'));
+      Object.keys(d.months || {}).forEach(function (k) { var v = numOrNull(d.months[k]); if (v !== null && v >= 0) months[k] = v; });
+      write(function () { return S.db.doc('config/settings').update({ budget: { monthly: mo, months: months } }); })
+        .then(function () { toast(L('تم حفظ الميزانية', 'Budget saved')); S.budDraft = null; }).catch(fail);
+    },
     'cf-export': function () { exportXlsx('Cash flow', 'SAK-cash-flow', exportCf()); },
     'cal-export': function () { exportXlsx('Orders', 'SAK-order-calendar', exportCal()); },
     'se-export': function () { exportXlsx('Season', 'SAK-season', exportSeason()); },
@@ -3605,6 +3719,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       write(function () { return S.db.doc('config/roles').set({ roles: rr }); }).then(function () { toast(L('تم تحديث الدور', 'Role updated')); }).catch(fail);
       return;
     }
+    if (ds.bud) { var bd0 = S.budDraft || (S.budDraft = { monthly: '', months: {} }); if (ds.bud === 'monthly') bd0.monthly = val; else { var bk = ds.bud.slice(2); if (val === '') delete bd0.months[bk]; else bd0.months[bk] = val; } return; }
     if (ds.spt && S.supDrawer) {
       var sf = S.supDrawer.tf;
       if (ds.spt === 'adv') { if (val === '') sf.set = false; else { sf.set = true; sf.adv = +val; } }
