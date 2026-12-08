@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261208174205">
+<meta name="sak-build" content="20261208174702">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2465,20 +2465,32 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       function row(a, b) { return '<div><span>' + a + '</span><b class="num">' + b + '</b></div>'; }
       return '<article class="sup"><header><h2>' + esc(n) + '</h2>' + (p && p.units > 0 ? '<span class="tag bad">' + L('يحتاج طلباً', 'needs order') + '</span>' : '') + '</header>' +
         '<p class="muted small">' + esc([d.country, d.contact, d.phone].filter(Boolean).join(' · ') || L('لم تُدخل بيانات التواصل', 'No contact details yet')) + '</p>' +
-        '<div class="chips">' + (d.payTerms ? '<span class="tag">' + esc(d.payTerms) + '</span>' : '') + (d.incoterm ? '<span class="tag">' + esc(d.incoterm) + '</span>' : '') + '<span class="tag">' + esc(d.currency || S.settings.currency) + '</span>' + (p ? '<span class="tag">' + p.skus + ' ' + L('صنف', 'SKUs') + '</span>' : '') + '</div>' +
+        '<div class="chips">' + (parseTerms(d.payTerms) ? '<span class="tag" title="' + esc(L('شروط الدفع', 'Payment terms')) + '">' + esc(termsTxt(parseTerms(d.payTerms))) + '</span>' : '<span class="tag warn">' + L('شروط الدفع غير محددة', 'No payment terms') + '</span>') + (d.incoterm ? '<span class="tag">' + esc(d.incoterm) + '</span>' : '') + '<span class="tag">' + esc(d.currency || S.settings.currency) + '</span>' + (p ? '<span class="tag">' + p.skus + ' ' + L('صنف', 'SKUs') + '</span>' : '') + '</div>' +
         '<div class="kv one">' + row(L('أوامر مفتوحة', 'Open POs'), o.open + (o.draft ? ' + ' + o.draft + ' ' + L('مسودة', 'draft') : '')) + row(L('قيمة الأوامر ر.س', 'PO value SAR'), o.value ? f0(o.value) : '—') + row(L('الرصيد المستحق ر.س', 'Balance due SAR'), o.value ? f0(o.bal) : '—') +
         row(L('الالتزام بالموعد', 'On-time'), o.timed ? pct(o.onTime / o.timed) + ' (' + o.timed + ')' : '—') + row(L('نقص / تالف CTN', 'Short / damaged CTN'), o.cShort || o.cDmg ? f0(o.cShort) + ' / ' + f0(o.cDmg) + (o.claims ? ' · ' + o.claims + ' ' + L('مطالبة مفتوحة', 'open claim') : '') : '—') + row(L('مدة التوريد الفعلية', 'Actual lead time'), o.ltN ? f0(o.ltSum / o.ltN) + ' ' + L('يوم', 'days') : '—') + '</div>' +
         '<footer>' + (S.canWrite ? '<button class="btn sm" data-act="open-sup" data-v="' + esc(n) + '">' + L('بيانات المورد', 'Supplier details') + '</button><button class="btn sm primary" data-act="new-ship" data-v="' + esc(n) + '">' + L('+ أمر شراء', '+ New PO') + '</button>' : '') + '</footer></article>';
     }).join('') + '</div>';
     return h;
   };
+  function supTermsBlock() {
+    var x = S.supDrawer, f = x.tf || (x.tf = tmFields(x.d.payTerms)), ro = S.canWrite ? '' : ' disabled';
+    var sel = function (k, cur, opts) { return '<select data-spt="' + k + '"' + ro + '>' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(cur) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; };
+    var advO = [['', L('غير محدد', 'Not set')]].concat([0, 10, 20, 25, 30, 40, 50, 60, 70, 80, 100].map(function (p) { return [p, p + '%']; }));
+    var advAtO = [['order', L('عند الطلب', 'At order')], ['etd', L('عند الشحن', 'At shipping (ETD)')]];
+    var balAtO = [['docs', L('عند المستندات', 'Against documents')], ['etd', L('عند الشحن', 'At shipping (ETD)')], ['eta', L('عند الوصول', 'At arrival')]];
+    var dayO = [0, 15, 30, 45, 60, 90, 120].map(function (d) { return [d, d ? L('بعد ' + d + ' يوماً', 'after ' + d + ' days') : L('مباشرة', 'immediately')]; });
+    return '<div style="grid-column:1/-1;border:1px solid var(--line);border-radius:10px;padding:10px 12px"><b>' + L('شروط الدفع', 'Payment terms') + '</b>' + (x.guess ? ' <span class="tag warn">' + L('مقترح من جدول الشروط — اضغط حفظ', 'Suggested from the terms sheet — press Save') + '</span>' : '') +
+      '<div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:8px"><label class="field" style="margin:0"><span>' + L('الدفعة المقدمة', 'Advance') + '</span><div style="display:flex;gap:6px">' + sel('adv', f.set ? f.adv : '', advO) + sel('advAt', f.advAt, advAtO) + '</div></label>' +
+      '<label class="field" style="margin:0"><span>' + L('الباقي يُدفع', 'Balance paid') + '</span><div style="display:flex;gap:6px">' + sel('balAt', f.balAt, balAtO) + sel('days', f.days, dayO) + '</div></label></div>' +
+      '<div class="small" id="spt-sum" style="margin-top:6px">' + tmHint({ f: f }) + '</div><div class="muted small">' + L('تُستخدم في صفحة التدفق النقدي.', 'Used by the Cash flow page.') + '</div></div>';
+  }
   function renderSupDrawer() {
     var box = $('#drawer'); if (!S.supDrawer) return;
     var d = S.supDrawer.d, ro = S.canWrite ? '' : ' disabled';
     function inp(k, ar, en, type) { return '<label class="field"><span>' + L(ar, en) + '</span><input type="' + (type || 'text') + '" id="sp-' + k + '" data-sp="' + k + '" value="' + esc(d[k] === null || d[k] === undefined ? '' : d[k]) + '"' + ro + '></label>'; }
     box.innerHTML = '<div class="drawer-back" data-act="close-drawer-bg"><div class="drawer" role="dialog"><div class="head"><div><h1>' + esc(S.supDrawer.name) + '</h1><p>' + L('تُستخدم هذه البيانات في أوامر الشراء الجديدة ومستند الأمر.', 'Used for new purchase orders and the PO document.') + '</p></div><div class="actions">' + (S.canWrite ? '<button class="btn primary" data-act="save-sup">' + L('حفظ', 'Save') + '</button>' : '') + '<button class="btn" data-act="close-drawer">' + L('إغلاق', 'Close') + '</button></div></div>' +
       '<div class="card"><div class="body"><div class="grid wide">' + inp('legalName', 'اسم الشركة (كما في جدول الشروط)', 'Company name (as on the terms sheet)') + inp('contact', 'جهة الاتصال', 'Contact person') + inp('email', 'البريد الإلكتروني', 'Email') + inp('phone', 'الهاتف', 'Phone') + inp('country', 'الدولة', 'Country') + inp('address', 'العنوان', 'Address') +
-      inp('currency', 'عملة الشراء', 'Purchase currency') + inp('fx', 'سعر الصرف إلى الريال', 'Exchange rate to SAR', 'number') + inp('payTerms', 'شروط الدفع', 'Payment terms') + '<div class="small muted" style="grid-column:1/-1;margin-top:-6px">' + (parseTerms(d.payTerms) ? L('يُفهم كـ: ', 'Read as: ') + '<b>' + esc(termsTxt(parseTerms(d.payTerms))) + '</b>' : L('مثال: 30% advance; 70% against documents — أو 100% after 45 days from ETA', 'Example: 30% advance; 70% against documents — or 100% after 45 days from ETA')) + '</div>' + inp('incoterm', 'شرط التسليم (FOB, CIF...)', 'Incoterm (FOB, CIF...)') + inp('notes', 'ملاحظات', 'Notes') + '</div></div></div></div></div>';
+      inp('currency', 'عملة الشراء', 'Purchase currency') + inp('fx', 'سعر الصرف إلى الريال', 'Exchange rate to SAR', 'number') + supTermsBlock() + inp('incoterm', 'شرط التسليم (FOB, CIF...)', 'Incoterm (FOB, CIF...)') + inp('notes', 'ملاحظات', 'Notes') + '</div></div></div></div></div>';
   }
   /* ---------- Cash-flow forecast (2026-12-08, owner: "start with forecast") ----------
      Money going out for purchases, by date. Firm = approved POs (deposit, balance, customs + costs at arrival);
@@ -2565,31 +2577,9 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     if (bal > 0) out.push(bal + '% ' + (f.days > 0 ? 'after ' + f.days + ' days from ' + ev[f.balAt] : ({ docs: 'against documents', etd: 'after ETD', eta: 'on arrival' })[f.balAt]));
     return out.join('; ');
   }
-  function tmRows() {
-    if (S.termsDraft) return S.termsDraft;
-    return (S.termsDraft = supNames().sort(function (a, b) { return a.localeCompare(b); }).map(function (n) {
-      var d = supDoc(n), g = tmSheet(tmGuess(n)), has = !!parseTerms(d.payTerms);
-      return { name: n, f: tmFields(has ? d.payTerms : (g ? g[1] : '')), saved: has };
-    }));
-  }
   function tmHint(r) {
     if (!r.f.set) return '<span class="muted">' + L('غير محدد: يُستخدم الافتراضي ', 'Not set: default ') + f0(N(S.settings.cfDeposit)) + '%' + L(' مقدماً والباقي عند المستندات', ' advance, rest against documents') + '</span>';
     return esc(termsTxt(parseTerms(tmText(r.f))));
-  }
-  function termsCard() {
-    if (!S.isAdmin) return '';
-    var sel = function (i, k, cur, opts) { return '<select data-tm="' + i + ':' + k + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(cur) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; };
-    var advO = [['', L('غير محدد', 'Not set')]].concat([0, 10, 20, 25, 30, 40, 50, 60, 70, 80, 100].map(function (p) { return [p, p + '%']; }));
-    var advAtO = [['order', L('عند الطلب', 'At order')], ['etd', L('عند الشحن', 'At shipping (ETD)')]];
-    var balAtO = [['docs', L('عند المستندات', 'Against documents')], ['etd', L('عند الشحن', 'At shipping (ETD)')], ['eta', L('عند الوصول', 'At arrival')]];
-    var dayO = [0, 15, 30, 45, 60, 90, 120].map(function (d) { return [d, d ? L('بعد ' + d + ' يوماً', 'after ' + d + ' days') : L('مباشرة', 'immediately')]; });
-    return '<div class="card"><header><h2>' + L('شروط الدفع للموردين', 'Supplier payment terms') + '</h2><button class="btn primary" data-act="tm-save">' + L('حفظ', 'Save') + '</button></header><div class="body">' +
-      '<p class="muted small">' + L('حدّد لكل مورد نسبة الدفعة المقدمة ومتى تُدفع، ومتى يُدفع الباقي. تُستخدم مباشرة في صفحة التدفق النقدي.', 'For each supplier set the advance %, when it is paid, and when the balance is paid. Used directly by the Cash flow page.') + '</p>' +
-      '<div class="scroll"><table><thead><tr><th>' + L('المورد', 'Supplier') + '</th><th>' + L('الدفعة المقدمة', 'Advance') + '</th><th>' + L('الباقي', 'Balance') + '</th></tr></thead><tbody>' +
-      tmRows().map(function (r, i) {
-        var f = r.f;
-        return '<tr><td><b>' + esc(r.name) + '</b>' + (r.saved ? ' <span class="tag good">' + L('محفوظ', 'saved') + '</span>' : '') + '<div class="small" id="tm-h-' + i + '" style="margin-top:3px;max-width:220px;white-space:normal">' + tmHint(r) + '</div></td><td><div style="display:flex;gap:6px;flex-wrap:wrap">' + sel(i, 'adv', f.set ? f.adv : '', advO) + sel(i, 'advAt', f.advAt, advAtO) + '</div></td><td><div style="display:flex;gap:6px;flex-wrap:wrap">' + sel(i, 'balAt', f.balAt, balAtO) + sel(i, 'days', f.days, dayO) + '</div></td></tr>';
-      }).join('') + '</tbody></table></div></div></div>';
   }
   function cfRatios() {
     var g = 0, c = 0, g2 = 0, l2 = 0;
@@ -3098,7 +3088,6 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       num('cfBalDays', L('المستندات قبل الوصول بـ (أيام)', 'Documents before arrival (days)'), 1, L('إذا لم يُسجَّل تاريخ المستندات أو الشحن في الأمر', 'When the PO has no documents or shipping date')) +
       num('cfTransit', L('مدة الشحن البحري (أيام)', 'Sea transit (days)'), 1, L('لحساب تاريخ الشحن ETD من تاريخ الوصول إذا لم يُسجَّل', 'To work out ETD from the arrival date when ETD is not recorded')) +
       '<label class="field"><span>' + L('إضافة الطلبات المتوقعة من تقويم الطلبات', 'Include planned orders from the order calendar') + '</span><select id="s-cfPlanned" data-s="cfPlanned"' + ro + '><option value="Yes"' + (d.cfPlanned !== 'No' ? ' selected' : '') + '>' + L('نعم', 'Yes') + '</option><option value="No"' + (d.cfPlanned === 'No' ? ' selected' : '') + '>' + L('لا، الأوامر الحالية فقط', 'No, existing POs only') + '</option></select></label></div></div></div>';
-    h += termsCard();
     h += '<div class="card"><header><h2>' + L('حساب متوسط المبيعات تلقائياً', 'Automatic average sales') + '</h2></header><div class="body"><div class="grid wide">' +
       num('avgMonths', L('عدد الأشهر الداخلة في المتوسط', 'Months included in the average'), 1, L('الأشهر المكتملة قبل شهر تاريخ المخزون', 'Completed months before the stock-date month')) +
       '<label class="field"><span>' + L('طريقة الحساب', 'Method') + '</span><select id="s-avgMethod" data-s="avgMethod"' + ro + '><option value="simple"' + (d.avgMethod !== 'weighted' ? ' selected' : '') + '>' + L('متوسط بسيط', 'Simple average') + '</option><option value="weighted"' + (d.avgMethod === 'weighted' ? ' selected' : '') + '>' + L('مرجّح: الأشهر الأحدث وزنها أكبر', 'Weighted: recent months count more') + '</option></select></label></div>' +
@@ -3466,7 +3455,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       var d = Object.assign({}, S.editor); if (!d.no) d.no = nextNo();
       S.dl.save({ filename: String(d.no).replace(/[^\w\-]+/g, '-') + '.html', data: poDocHtml(d) }).catch(function (e) { if (!e || e.code !== 'declined') toast(L('تعذّر تنزيل المستند.', 'Could not download the document.')); });
     },
-    'open-sup': function (el) { var n = el.dataset.v, cur = supDoc(n); S.drawer = null; S.supDrawer = { name: n, d: Object.assign({ contact: '', email: '', phone: '', country: '', address: '', currency: S.settings.currency, fx: S.settings.fx, payTerms: '', incoterm: '', notes: '', legalName: '' }, clone(cur)) }; renderSupDrawer(); hideSearch(); },
+    'open-sup': function (el) { var n = el.dataset.v, cur = supDoc(n); S.drawer = null; var guess = !parseTerms(cur.payTerms) && tmSheet(tmGuess(n)); S.supDrawer = { name: n, guess: !!guess, d: Object.assign({ contact: '', email: '', phone: '', country: '', address: '', currency: S.settings.currency, fx: S.settings.fx, payTerms: '', incoterm: '', notes: '', legalName: '' }, clone(cur)) }; if (guess) S.supDrawer.d.payTerms = guess[1]; S.supDrawer.tf = tmFields(S.supDrawer.d.payTerms);  renderSupDrawer(); hideSearch(); },
     'save-sup': function () {
       var x = S.supDrawer, b = { name: x.name }; ['contact', 'email', 'phone', 'country', 'address', 'currency', 'payTerms', 'incoterm', 'notes', 'legalName'].forEach(function (k) { b[k] = String(x.d[k] || '').trim(); }); b.fx = numOrNull(x.d.fx);
       write(function () { return S.db.doc('suppliers/' + supId(x.name)).set(b); }).then(function () { toast(L('تم حفظ بيانات المورد', 'Supplier saved')); S.supDrawer = null; $('#drawer').innerHTML = ''; }).catch(fail);
@@ -3556,19 +3545,6 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       });
       write(function () { return S.db.doc('config/settings').update({ seasons: clean }); }).then(function () { S.seasonDraft = null; toast(L('تم حفظ المواسم', 'Seasons saved')); }).catch(fail);
     },
-    'tm-save': function () {
-      if (!S.isAdmin) return toast(L('للأدمن فقط.', 'Admin only.'));
-      var jobs = [], bad = [];
-      tmRows().forEach(function (r) {
-        var t = tmText(r.f), d = supDoc(r.name), same = termsTxt(parseTerms(t)) === termsTxt(parseTerms(d.payTerms));
-        if (same && (t || !String(d.payTerms || '').trim())) return;
-        jobs.push({ n: r.name, t: t });
-      });
-      if (bad.length) return toast(L('شروط غير مفهومة: ', 'Terms not understood: ') + bad.join('، '));
-      if (!jobs.length) return toast(L('لا توجد تغييرات.', 'No changes.'));
-      write(function () { return Promise.all(jobs.map(function (j) { var cur = clone(supDoc(j.n)); delete cur.id; return S.db.doc('suppliers/' + supId(j.n)).set(Object.assign({ name: j.n, currency: S.settings.currency, fx: S.settings.fx }, cur, { payTerms: j.t })); })); })
-        .then(function () { toast(L('تم الحفظ لـ ', 'Saved for ') + jobs.length + L(' مورد', ' suppliers')); S.termsDirty = false; S.termsDraft = null; render(); }).catch(fail);
-    },
     'cf-export': function () { exportXlsx('Cash flow', 'SAK-cash-flow', exportCf()); },
     'cal-export': function () { exportXlsx('Orders', 'SAK-order-calendar', exportCal()); },
     'se-export': function () { exportXlsx('Season', 'SAK-season', exportSeason()); },
@@ -3629,11 +3605,11 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       write(function () { return S.db.doc('config/roles').set({ roles: rr }); }).then(function () { toast(L('تم تحديث الدور', 'Role updated')); }).catch(fail);
       return;
     }
-    if (ds.tm) {
-      var tp = ds.tm.split(':'), tr0 = tmRows()[+tp[0]], f = tr0.f; S.termsDirty = true;
-      if (tp[1] === 'adv') { if (val === '') f.set = false; else { f.set = true; f.adv = +val; } }
-      else { f[tp[1]] = tp[1] === 'days' ? +val : val; if (!f.set) { f.set = true; var a0 = document.querySelector('[data-tm="' + tp[0] + ':adv"]'); if (a0) a0.value = String(f.adv); } }
-      var th = $('#tm-h-' + tp[0]); if (th) th.innerHTML = tmHint(tr0); return;
+    if (ds.spt && S.supDrawer) {
+      var sf = S.supDrawer.tf;
+      if (ds.spt === 'adv') { if (val === '') sf.set = false; else { sf.set = true; sf.adv = +val; } }
+      else { sf[ds.spt] = ds.spt === 'days' ? +val : val; if (!sf.set) { sf.set = true; var sa = document.querySelector('[data-spt="adv"]'); if (sa) sa.value = String(sf.adv); } }
+      S.supDrawer.d.payTerms = tmText(sf); var ss = $('#spt-sum'); if (ss) ss.innerHTML = tmHint({ f: sf }); return;
     }
     if (ds.sp && S.supDrawer) { S.supDrawer.d[ds.sp] = val; return; }
     if (S.editor && ds.p) { var pm = S.editor.payments[+ds.i]; pm[ds.p] = ds.p === 'amount' ? numOrNull(val) : val; refreshEditor(); return; }
@@ -3883,7 +3859,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       }, onErr);
 
 
-      S.db.collection('suppliers').limit(1000).onSnapshot(function (q) { S.suppliers = q.docs.map(function (d) { return Object.assign({}, d.data(), { id: d.id }); }); if (!S.termsDirty) S.termsDraft = null; if (ready()) onData(); }, function () { /* suppliers optional */ });
+      S.db.collection('suppliers').limit(1000).onSnapshot(function (q) { S.suppliers = q.docs.map(function (d) { return Object.assign({}, d.data(), { id: d.id }); }); if (ready()) onData(); }, function () { /* suppliers optional */ });
       S.db.collection('shipments').limit(1000).onSnapshot(function (q) {
         S.shipments = q.docs.map(function (d) { return Object.assign({}, d.data(), { id: d.id }); });
         S.loaded.ships = true; if (ready()) clearTimeout(slow); onData();
