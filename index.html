@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261209173817">
+<meta name="sak-build" content="20261209175036">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -376,6 +376,14 @@ table.mini th { font-size: 11px; }
 /* frozen SKUs */
 .st-8 { --pc: #5b7fa6; --pb: rgba(91,127,166,.14); --c: #5b7fa6; }
 .frozen-card { border: 1px solid #5b7fa6; }
+
+/* Stage gates (2026-12-09) */
+.gate { display: flex; flex-direction: column; gap: 6px; margin: -6px 0 14px; font-size: 13px; }
+.gate:empty { display: none; }
+.gate-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.gate-row.ok { color: var(--ok); }
+.gate .tag { cursor: pointer; background: transparent; font: inherit; font-size: 12px; }
+.need { outline: 2px solid var(--crit) !important; outline-offset: 1px; }
 
 </style>
 </head>
@@ -2419,11 +2427,15 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     });
     return o;
   }
+  function needTag(s) {
+    var st = stOf(s); if (st === 'draft' || st === 'received') return '';
+    var n = gateMiss(s, st).length; return n ? '<span class="tag bad" title="' + esc(L('بيانات مطلوبة لهذه المرحلة ناقصة', 'Data required for this stage is missing')) + '">' + L('ناقص ', 'Missing ') + n + '</span>' : '';
+  }
   function poCard(s) {
     var st = stOf(s), td = E.dayNum(todayIso()), eta = E.dayNum(s.eta), ctn = 0, pi = payInfo(s);
     (s.lines || []).forEach(function (l) { ctn += shipQ(l); });
     var nx = STAGES[STAGES.indexOf(st) + 1];
-    return '<div class="po st-' + STAGE_CLS[st] + '" data-act="edit-ship" data-v="' + esc(s.id) + '" tabindex="0"><div class="po-h"><b class="num">' + esc(s.no || '—') + '</b><span class="po-tags">' + payTag(pi) + docsTag(s) + '</span></div><div class="po-s">' + esc(s.supplier) + '</div>' +
+    return '<div class="po st-' + STAGE_CLS[st] + '" data-act="edit-ship" data-v="' + esc(s.id) + '" tabindex="0"><div class="po-h"><b class="num">' + esc(s.no || '—') + '</b><span class="po-tags">' + payTag(pi) + docsTag(s) + needTag(s) + '</span></div><div class="po-s">' + esc(s.supplier) + '</div>' +
       '<div class="po-m"><span class="num">' + f0(ctn) + ' CTN</span>' + (pi.priced ? '<span class="num">' + f0(pi.total) + ' ' + esc(s.currency || '') + '</span>' : '') + '</div>' +
       (st !== 'received' ? '<div class="po-m"><span class="num">ETA ' + esc(s.eta || '—') + '</span>' + (onOrder(s) && eta !== null ? leftText(eta - td) : '') + '</div>' : '<div class="po-m"><span class="num">' + esc(s.arrivedAt || s.eta || '') + '</span></div>') +
       (S.canWrite && onOrder(s) && nx ? '<button class="btn sm" data-act="ship-next" data-v="' + esc(s.id) + '" data-next="' + nx + '">' + (nx === 'received' ? L('استلام', 'Receive') : SHIP_ST[nx]) + '</button>' : '') + '</div>';
@@ -2889,6 +2901,87 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     if (S.view !== 'orders') location.hash = '#orders'; else render();
     $('main').scrollTop = 0;
   }
+  /* Stage gates (owner 2026-12-09): data a PO must have before it may move forward to each stage.
+     Cumulative: moving to a stage needs every gate up to it. Moving back is never blocked; plain Save is never blocked. */
+  var GATES = {
+    pending: function (d, m) {
+      if (!String(d.supplier || '').trim()) m('items', 'e-supplier', 'المورد', 'Supplier');
+      var ls = (d.lines || []).filter(function (l) { return String(l.code || '').trim(); });
+      if (!ls.length) m('items', 'add-line', 'صنف واحد على الأقل', 'At least one SKU');
+      ls.forEach(function (l) {
+        var i = d.lines.indexOf(l);
+        if (!(N(l.qty) > 0)) m('items', 'l-qty-' + i, 'كمية ' + l.code, 'Qty of ' + l.code);
+        if (!(N(l.price) > 0)) m('items', 'l-price-' + i, 'سعر ' + l.code, 'Price of ' + l.code);
+      });
+      if (!String(d.currency || '').trim()) m('items', 'e-cur', 'عملة الشراء', 'Purchase currency');
+      if (!(N(d.fx) > 0)) m('items', 'e-fx', 'سعر الصرف', 'Exchange rate');
+      if (!String(d.incoterm || '').trim()) m('items', 'e-inco', 'شرط التسليم', 'Incoterm');
+      if (poTerms(d).src === 'def') m('items', 'e-pt', 'شروط الدفع (في الأمر أو بطاقة المورد)', 'Payment terms (PO or supplier card)');
+      if (!d.eta) m('items', 'e-eta', 'الوصول المتوقع ETA', 'ETA');
+      if (!(N(d.containers) > 0)) m('items', 'e-ctrs', 'عدد الحاويات', 'Containers');
+    },
+    production: function (d, m) { if (!d.orderDate) m('items', 'e-od', 'تاريخ الأمر', 'Order date'); },
+    transit: function (d, m) {
+      if (!d.etd) m('ship', 'e-etd', 'تاريخ الشحن ETD', 'Ship date (ETD)');
+      if (!String(d.bl || '').trim()) m('ship', 'e-bl', 'رقم البوليصة B/L', 'B/L number');
+      if (!String(d.line || '').trim()) m('ship', 'e-line', 'الخط الملاحي', 'Shipping line');
+      if (!String(d.ctrNos || '').trim()) m('ship', 'e-ctrnos', 'أرقام الحاويات', 'Container numbers');
+    },
+    port: function (d, m) {
+      if (!String(d.port || '').trim()) m('ship', 'e-port', 'ميناء الوصول', 'Arrival port');
+      if (!d.docsAt) m('ship', 'e-docs', 'تاريخ تسليم المستندات', 'Documents submitted on');
+    },
+    customs: function (d, m) {
+      if (!(d.costs || []).some(function (c) { return String(c.name || '').trim() && N(c.amount) > 0; })) m('costs', 'c-amt-0', 'مصاريف الشحنة (مبلغ واحد على الأقل)', 'Shipment costs (at least one amount)');
+    },
+    received: function (d, m) {
+      if (!hasV(d.dutyActual)) m('costs', 'e-duty', 'الرسوم الجمركية المدفوعة فعلياً', 'Customs duty actually paid');
+      if (!d.dutyPaid) m('costs', 'e-dutypaid', 'تعليم الجمارك والضريبة كمدفوعة', 'Mark duty & VAT as paid');
+    }
+  };
+  function gateMiss(d, to) {
+    var out = [], seen = {}, ti = STAGES.indexOf(to);
+    STAGES.forEach(function (k, i) {
+      if (i < 1 || i > ti || !GATES[k]) return;
+      GATES[k](d, function (tab, id, ar, en) { var key = id + '|' + ar; if (seen[key]) return; seen[key] = 1; out.push({ tab: tab, id: id, label: L(ar, en), stage: k }); });
+    });
+    return out;
+  }
+  function nextStage(d) {
+    var st = stOf(d);
+    if (st === 'draft') return S.settings.requireApproval === 'No' ? 'approved' : 'pending';
+    if (st === 'received') return '';
+    return STAGES[STAGES.indexOf(st) + 1];
+  }
+  function gateChips(list) {
+    return list.map(function (x) { return '<button type="button" class="tag bad" data-act="po-fix" data-v="' + esc(x.tab + '|' + x.id) + '">' + esc(x.label) + '</button>'; }).join(' ');
+  }
+  function gateHtml(d) {
+    var st = stOf(d), nx = nextStage(d), h = '';
+    var cur = st === 'draft' ? [] : gateMiss(d, st);
+    if (cur.length) h += '<div class="gate-row"><b>' + L('ناقص لهذه المرحلة', 'Missing for this stage') + ' (' + cur.length + '):</b> ' + gateChips(cur) + '</div>';
+    if (nx) {
+      var need = gateMiss(d, nx).filter(function (x) { return !cur.some(function (y) { return y.id === x.id && y.label === x.label; }); });
+      if (need.length) h += '<div class="gate-row"><b>' + L('مطلوب قبل النقل إلى', 'Required before moving to') + ' «' + SHIP_ST[nx] + '» (' + need.length + '):</b> ' + gateChips(need) + '</div>';
+      else if (!cur.length) h += '<div class="gate-row ok">✓ ' + L('البيانات مكتملة للمرحلة التالية', 'Data complete for the next stage') + ' «' + SHIP_ST[nx] + '»</div>';
+    }
+    return h;
+  }
+  function gateBlock(d, to) {
+    if (STAGES.indexOf(to) <= STAGES.indexOf(stOf(d))) return false;
+    var miss = gateMiss(d, to); if (!miss.length) return false;
+    toast(L('لا يمكن النقل إلى «', 'Cannot move to "') + SHIP_ST[to] + L('» قبل إكمال: ', '" before completing: ') + miss.slice(0, 4).map(function (x) { return x.label; }).join(L('، ', ', ')) + (miss.length > 4 ? L(' و', ' and ') + (miss.length - 4) + L(' غيرها', ' more') : ''));
+    var g = miss[0]; S.poTab = g.tab; render(); markNeed(true); return true;
+  }
+  function markNeed(focus) {
+    var d = S.editor; if (!d) return;
+    var st = stOf(d), nx = nextStage(d), ids = {};
+    (st === 'draft' ? [] : gateMiss(d, st)).concat(nx ? gateMiss(d, nx) : []).forEach(function (x) { ids[x.id] = 1; });
+    Array.prototype.forEach.call(document.querySelectorAll('.need'), function (el) { if (!ids[el.id]) el.classList.remove('need'); });
+    var first = null;
+    Object.keys(ids).forEach(function (id) { var el = document.getElementById(id); if (el) { el.classList.add('need'); if (!first) first = el; } });
+    if (focus && first) { first.focus(); first.scrollIntoView({ block: 'center' }); }
+  }
   function editorHtml() {
     var d = S.editor, st = stOf(d), ro = S.canWrite ? '' : ' disabled', si = STAGES.indexOf(st), tab = S.poTab;
     var sups = supNames();
@@ -2917,6 +3010,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       }
     }
     if (act) h += '<div class="next">' + act + '</div>';
+    if (S.canWrite && st !== 'received') h += '<div class="gate" data-o="gate">' + gateHtml(d) + '</div>';
     h += '<div class="tabs" role="tablist">' + [['items', 'الأصناف والأسعار', 'Items & prices'], ['costs', 'المصاريف والجمارك', 'Costs & duty'], ['ship', 'الشحن والتتبع', 'Shipping & tracking'], ['recv', 'الاستلام', 'Receiving'], ['pay', 'الدفعات', 'Payments']].map(function (t) { return '<button role="tab" data-act="po-tab" data-v="' + t[0] + '" aria-selected="' + (tab === t[0]) + '">' + L(t[1], t[2]) + '</button>'; }).join('') + '</div>';
     h += '<div class="split"><div>';
     if (tab === 'items') {
@@ -3054,6 +3148,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   function setO(key, html) { var el = $('[data-o="' + key + '"]'); if (el) el.innerHTML = html; return el; }
   function refreshEditor() {
     var d = S.editor; if (!d) return;
+    if (S.canWrite) { var gEl = document.querySelector('[data-o="gate"]'); if (gEl) gEl.innerHTML = gateHtml(d); markNeed(false); }
     var LC = E.computeLanded(d, D.skuBy, S.settings.dutyPct), T = LC.totals;
     setO('cur', esc(d.currency || ''));
     LC.lines.forEach(function (l, i) {
@@ -3540,10 +3635,17 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     'docs-today': function () { S.editor.docsAt = todayIso(); render(); },
     'pl-reset': function () { S.editor.lines.forEach(function (l) { l.ship = null; }); render(); },
     'po-tab': function (el) { S.poTab = el.dataset.v; S.confirmMove = null; render(); },
-    'po-go': function (el) { if (el.dataset.v === stOf(S.editor)) return; S.confirmMove = el.dataset.v; render(); var a = document.querySelector('[data-act="po-go-ok"]'); if (a) a.focus(); },
+    'po-go': function (el) { if (el.dataset.v === stOf(S.editor)) return; if (gateBlock(S.editor, el.dataset.v)) return; S.confirmMove = el.dataset.v; render(); var a = document.querySelector('[data-act="po-go-ok"]'); if (a) a.focus(); },
+    'po-fix': function (el) {
+      var p = String(el.dataset.v || '').split('|'); S.poTab = p[0] || 'items'; S.confirmMove = null; render();
+      var f = p[1] === 'add-line' ? document.querySelector('[data-act="add-line"]') : document.getElementById(p[1]);
+      if (f) { f.classList.add('need'); f.focus(); f.scrollIntoView({ block: 'center' }); }
+    },
     'po-go-cancel': function () { S.confirmMove = null; render(); },
     'po-go-ok': function () {
       var d = S.editor, v = S.confirmMove, prev = stOf(d), t = todayIso(); S.confirmMove = null; if (!v) return;
+      if (v === 'approved' && (prev === 'draft' || prev === 'pending') && !d.orderDate) d.orderDate = t;
+      if (gateBlock(d, v)) return;
       d.status = v; d.log = d.log || {}; d.log[v] = t;
       if (v === 'pending') d.submittedAt = t;
       if (v === 'approved' && (prev === 'draft' || prev === 'pending')) { d.approvedAt = t; d.approvedBy = S.uid || ''; }
@@ -3551,6 +3653,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     },
     'po-receive': function (el) {
       if (el && el.dataset.sure !== '1') { el.dataset.sure = '1'; el.textContent = L('اضغط مرة ثانية لتسجيل الاستلام', 'Press again to record the receipt'); el.classList.add('danger'); return; }
+      if (gateBlock(S.editor, 'received')) return;
       var d = S.editor, prev = d.status; d._justReceived = true; d.status = 'received'; if (!d.claimStatus && claimInfo(d).rows.length) d.claimStatus = 'open'; d.log = d.log || {}; d.log.received = d.arrivedAt || todayIso();
       if (!d.arrivedAt) d.arrivedAt = todayIso();
       if (!ACT['save-ship']()) d.status = prev;
