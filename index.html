@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261208181139">
+<meta name="sak-build" content="20261209173817">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2620,9 +2620,11 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       if (docs === null) docs = E.dayNum(s.etd) !== null ? etd + 7 : eta - bd;
       tranches(terms, { order: order, etd: etd, docs: docs, eta: eta }, T.goods, Math.max(0, pi.paidSar), base);
       if (t !== 'received') {
-        var other = T.costs > 0 ? T.costs : T.goods * R.cost;
-        add(eta, Object.assign({ type: 'customs', amt: T.duty + T.vat, vat: T.vat }, base));
-        add(eta, Object.assign({ type: 'costs', amt: other, est: !(T.costs > 0) }, base));
+        /* Paid flags (owner 2026-12-09): a cost line or the duty marked paid leaves the forecast even before the PO is received. */
+        var paidC = LC.costs.reduce(function (a, c) { return a + (c.cost.paid ? c.amountSar : 0); }, 0);
+        var other = T.costs > 0 ? Math.max(0, T.costs - paidC) : (paidC > 0 ? 0 : T.goods * R.cost);
+        if (!s.dutyPaid) add(eta, Object.assign({ type: 'customs', amt: T.duty + T.vat, vat: T.vat }, base));
+        if (other > 0.5) add(eta, Object.assign({ type: 'costs', amt: other, est: !(T.costs > 0) }, base));
       }
     });
     if (S.settings.cfPlanned !== 'No') orderCal().forEach(function (o) {
@@ -2943,17 +2945,19 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
         '<datalist id="dl-sku">' + S.skus.map(function (k) { return '<option value="' + esc(k.code) + '">' + esc(k.name) + '</option>'; }).join('') + '</datalist></div>';
     }
     if (tab === 'costs') {
-      h += '<div class="card"><header><h2>' + L('مصاريف الشحنة', 'Shipment costs') + '</h2><div class="actions">' + (S.canWrite ? '<button class="btn sm" data-act="add-cost">' + L('إضافة مصروف', 'Add cost') + '</button>' : '') + '</div></header><div class="scroll"><table><thead><tr><th>' + L('البند', 'Cost item') + '</th><th class="n">' + L('المبلغ', 'Amount') + '</th><th>' + L('العملة', 'Currency') + '</th><th>' + L('طريقة التوزيع', 'Allocation basis') + '</th><th>' + L('شحن وتأمين', 'Freight & insurance') + '</th><th class="n">' + L('بالريال', 'In SAR') + '</th><th></th></tr></thead><tbody>' +
+      h += '<div class="card"><header><h2>' + L('مصاريف الشحنة', 'Shipment costs') + '</h2><div class="actions">' + (S.canWrite ? '<button class="btn sm" data-act="add-cost">' + L('إضافة مصروف', 'Add cost') + '</button>' : '') + '</div></header><div class="scroll"><table><thead><tr><th>' + L('البند', 'Cost item') + '</th><th class="n">' + L('المبلغ', 'Amount') + '</th><th>' + L('العملة', 'Currency') + '</th><th>' + L('طريقة التوزيع', 'Allocation basis') + '</th><th>' + L('شحن وتأمين', 'Freight & insurance') + '</th><th class="n">' + L('بالريال', 'In SAR') + '</th><th>' + L('مدفوع', 'Paid') + '</th><th></th></tr></thead><tbody>' +
         d.costs.map(function (c, i) {
           return '<tr><td><input type="text" id="c-name-' + i + '" data-c="name" data-i="' + i + '" value="' + esc(c.name) + '" style="width:230px"' + ro + '></td>' +
             '<td><input type="number" id="c-amt-' + i + '" data-c="amount" data-i="' + i + '" min="0" step="0.01" value="' + esc(c.amount === null || c.amount === undefined ? '' : c.amount) + '"' + ro + '></td>' +
             '<td><select id="c-cur-' + i + '" data-c="cur" data-i="' + i + '"' + ro + '><option value="SAR"' + (c.cur === 'SAR' ? ' selected' : '') + '>' + L('ر.س', 'SAR') + '</option><option value="FX"' + (c.cur === 'FX' ? ' selected' : '') + '>' + esc(d.currency || L('عملة الشراء', 'Purchase currency')) + '</option></select></td>' +
             '<td><select id="c-basis-' + i + '" data-c="basis" data-i="' + i + '"' + ro + '>' + Object.keys(BASIS).map(function (b) { return '<option value="' + b + '"' + (c.basis === b ? ' selected' : '') + '>' + BASIS[b] + '</option>'; }).join('') + '</select> <span class="tag warn" data-o="c-fb-' + i + '" hidden></span></td>' +
             '<td><input type="checkbox" id="c-cif-' + i + '" data-c="cif" data-i="' + i + '"' + (c.cif ? ' checked' : '') + ro + '></td><td class="n" data-o="c-sar-' + i + '"></td>' +
+            '<td><span class="row-in"><input type="checkbox" id="c-paid-' + i + '" data-c="paid" data-i="' + i + '" aria-label="' + L('مدفوع', 'Paid') + '"' + (c.paid ? ' checked' : '') + ro + '><input type="date" id="c-paidat-' + i + '" data-c="paidAt" data-i="' + i + '" aria-label="' + L('تاريخ الدفع', 'Paid on') + '" value="' + esc(c.paidAt || '') + '"' + ro + '></span></td>' +
             '<td>' + (S.canWrite ? '<button class="btn sm danger" data-act="rm-cost" data-v="' + i + '" aria-label="' + L('حذف المصروف', 'Remove cost') + '">×</button>' : '') + '</td></tr>';
         }).join('') + '</tbody></table></div><div class="body"><div class="grid wide">' +
         fld(L('الرسوم الجمركية المدفوعة فعلياً (ر.س)', 'Customs duty actually paid (SAR)'), '<input type="number" id="e-duty" data-e="dutyActual" data-num="1" min="0" step="0.01" placeholder="' + L('اتركه فارغاً للحساب من النسب', 'Leave empty to calculate from rates') + '" value="' + esc(d.dutyActual === null || d.dutyActual === undefined ? '' : d.dutyActual) + '"' + ro + '>') +
         fld(L('ضريبة القيمة المضافة عند الاستيراد %', 'Import VAT %'), '<input type="number" id="e-vat" data-e="vatPct" data-num="1" min="0" step="0.5" value="' + esc(d.vatPct === null ? '' : d.vatPct) + '"' + ro + '>') +
+        fld(L('الجمارك والضريبة مدفوعة؟', 'Duty & VAT paid?'), '<span class="row-in"><label class="small"><input type="checkbox" id="e-dutypaid" data-e="dutyPaid"' + (d.dutyPaid ? ' checked' : '') + ro + '> ' + L('مدفوعة', 'Paid') + '</label><input type="date" id="e-dutypaidat" data-e="dutyPaidAt" aria-label="' + L('تاريخ دفع الجمارك', 'Duty paid on') + '" value="' + esc(d.dutyPaidAt || '') + '"' + ro + '></span>') +
         '</div><p class="muted small" style="margin:10px 0 0">' + L('الجمرك يُحسب على قيمة البضاعة فقط (بدون الشحن والتأمين وباقي المصاريف). عند إدخال المبلغ المدفوع فعلياً يُوزَّع على الأصناف بنسبة جمركها المقدَّر. الضريبة تظهر منفصلة ولا تدخل في التكلفة لأنها قابلة للاسترداد.', 'Duty is calculated on the goods value only (freight, insurance and other costs are not included). An actual paid amount is split across SKUs in proportion to their estimated duty. VAT is shown separately and excluded from cost because it is recoverable.') + '</p></div></div>';
     }
     if (tab === 'ship') {
@@ -3399,11 +3403,11 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   }
   function cleanShip(d) {
     return { no: String(d.no || '').trim(), supplier: String(d.supplier || '').trim(), status: stOf(d), orderDate: d.orderDate || '', eta: d.eta || '', currency: String(d.currency || '').trim() || 'SAR',
-      fx: numOrNull(d.fx) || 1, incoterm: String(d.incoterm || '').trim(), payTerms: String(d.payTerms || '').trim(), containerType: d.containerType || '40ft', containers: numOrNull(d.containers), vatPct: numOrNull(d.vatPct) || 0, dutyActual: numOrNull(d.dutyActual), note: String(d.note || ''),
+      fx: numOrNull(d.fx) || 1, incoterm: String(d.incoterm || '').trim(), payTerms: String(d.payTerms || '').trim(), containerType: d.containerType || '40ft', containers: numOrNull(d.containers), vatPct: numOrNull(d.vatPct) || 0, dutyActual: numOrNull(d.dutyActual), dutyPaid: !!d.dutyPaid, dutyPaidAt: d.dutyPaid && /^\d{4}-\d\d-\d\d$/.test(d.dutyPaidAt || '') ? d.dutyPaidAt : '', note: String(d.note || ''),
       etd: d.etd || '', vessel: String(d.vessel || '').trim(), bl: String(d.bl || '').trim(), line: String(d.line || '').trim(), port: String(d.port || '').trim(), ctrNos: String(d.ctrNos || '').trim(), arrivedAt: d.arrivedAt || '', log: d.log || {}, wh: WH[d.wh] ? d.wh : 'ruh', stocked: !!d.stocked,
       approvedAt: d.approvedAt || '', approvedBy: d.approvedBy || '', submittedAt: d.submittedAt || '', claimStatus: CLAIM[d.claimStatus] ? d.claimStatus : '', docsAt: /^\d{4}-\d\d-\d\d$/.test(d.docsAt || '') ? d.docsAt : '', docsNote: String(d.docsNote || '').trim(), claimNote: String(d.claimNote || '').trim(),
       lines: d.lines.filter(function (l) { return String(l.code || '').trim(); }).map(function (l) { return { code: String(l.code).trim(), qty: numOrNull(l.qty) || 0, ship: numOrNull(l.ship), price: numOrNull(l.price), dutyPct: numOrNull(l.dutyPct), recv: numOrNull(l.recv), dmg: numOrNull(l.dmg), issue: ISSUES[l.issue] ? l.issue : '', inote: String(l.inote || '').trim() }; }),
-      costs: d.costs.filter(function (c) { return String(c.name || '').trim(); }).map(function (c) { return { id: c.id, name: String(c.name).trim(), amount: numOrNull(c.amount), cur: c.cur === 'FX' ? 'FX' : 'SAR', basis: BASIS[c.basis] ? c.basis : 'value', cif: !!c.cif }; }),
+      costs: d.costs.filter(function (c) { return String(c.name || '').trim(); }).map(function (c) { return { id: c.id, name: String(c.name).trim(), amount: numOrNull(c.amount), cur: c.cur === 'FX' ? 'FX' : 'SAR', basis: BASIS[c.basis] ? c.basis : 'value', cif: !!c.cif, paid: !!c.paid, paidAt: c.paid && /^\d{4}-\d\d-\d\d$/.test(c.paidAt || '') ? c.paidAt : '' }; }),
       payments: (d.payments || []).filter(function (x) { return numOrNull(x.amount) !== null; }).map(function (x) { return { date: x.date || '', amount: numOrNull(x.amount), cur: x.cur === 'SAR' ? 'SAR' : 'FX', note: String(x.note || '') }; }),
       updatedAt: new Date().toISOString() };
   }
@@ -3729,9 +3733,9 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     if (ds.sp && S.supDrawer) { S.supDrawer.d[ds.sp] = val; return; }
     if (S.editor && ds.p) { var pm = S.editor.payments[+ds.i]; pm[ds.p] = ds.p === 'amount' ? numOrNull(val) : val; refreshEditor(); return; }
     if (S.editor && (ds.e || ds.l || ds.c)) {
-      if (ds.e) S.editor[ds.e] = ds.num ? numOrNull(val) : val;
+      if (ds.e) { S.editor[ds.e] = ds.num ? numOrNull(val) : val; if (ds.e === 'dutyPaid' && val && !S.editor.dutyPaidAt) { S.editor.dutyPaidAt = todayIso(); var dp = $('#e-dutypaidat'); if (dp) dp.value = S.editor.dutyPaidAt; } }
       else if (ds.l) { var l = S.editor.lines[+ds.i]; l[ds.l] = ds.l === 'code' ? String(val).trim() : (ds.l === 'issue' || ds.l === 'inote') ? val : numOrNull(val); }
-      else { var c = S.editor.costs[+ds.i]; c[ds.c] = ds.c === 'amount' ? numOrNull(val) : val; }
+      else { var c = S.editor.costs[+ds.i]; c[ds.c] = ds.c === 'amount' ? numOrNull(val) : val; if (ds.c === 'paid' && val && !c.paidAt) { c.paidAt = todayIso(); var cp = $('#c-paidat-' + ds.i); if (cp) cp.value = c.paidAt; } if (ds.c === 'paidAt' && val && !c.paid) { c.paid = true; var cb = $('#c-paid-' + ds.i); if (cb) cb.checked = true; } }
       refreshEditor(); return;
     }
     if (S.draftSettings) {
