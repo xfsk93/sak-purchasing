@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261214100912">
+<meta name="sak-build" content="20261214101523">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3258,7 +3258,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       if (!(d.costs || []).some(function (c) { return String(c.name || '').trim() && N(c.amount) > 0; })) m('costs', 'c-amt-0', 'مصاريف الشحنة (مبلغ واحد على الأقل)', 'Shipment costs (at least one amount)');
     },
     received: function (d, m) {
-      if (!hasV(d.dutyActual)) m('costs', 'e-duty', 'الرسوم الجمركية المدفوعة فعلياً', 'Customs duty actually paid');
+      // 2026-12-14: the actual duty amount is optional (empty = estimate from rates, as the field says); only "paid" is required
       if (!d.dutyPaid) m('costs', 'e-dutypaid', 'تعليم الجمارك والضريبة كمدفوعة', 'Mark duty & VAT as paid');
     }
   };
@@ -3418,6 +3418,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
             '<td><select id="ri-' + i + '" data-l="issue" data-i="' + i + '"' + dis + '><option value="">' + L('لا مشكلة', 'No problem') + '</option>' + Object.keys(ISSUES).map(function (x) { return '<option value="' + x + '"' + (l.issue === x ? ' selected' : '') + '>' + L(ISSUES[x][0], ISSUES[x][1]) + '</option>'; }).join('') + '</select></td>' +
             '<td><input type="text" id="rn-' + i + '" data-l="inote" data-i="' + i + '" style="width:200px" value="' + esc(l.inote || '') + '"' + dis + '></td></tr>';
         }).join('') + '</tbody></table></div>' +
+        (canRecv && !isRec && gateMiss(d, 'received').length ? '<div class="body" style="padding-bottom:0"><div class="note warn">' + L('قبل تأكيد الاستلام أكمل: ', 'Before confirming the receipt, complete: ') + gateChips(gateMiss(d, 'received')) + '</div></div>' : '') +
         (canRecv && !isRec ? '<div class="body"><button class="btn primary" data-act="po-receive">' + L('تأكيد الاستلام', 'Confirm receipt') + '</button> <span class="muted small">' + L('اترك «المستلم» فارغاً إن طابق المطلوب.', 'Leave Received empty when it matches the order.') + '</span></div>' : '') + '</div>';
       h += '<div class="card"><header><h2>' + L('مطالبة المورد', 'Supplier claim') + '</h2><div class="actions">' + (S.dl ? '<button class="btn sm" data-act="claim-doc">' + L('تنزيل تقرير المطالبة', 'Download claim report') + '</button>' : '') + '</div></header><div class="body"><div data-o="claim-sum"></div><div class="grid wide" style="margin-top:12px">' +
         fld(L('حالة المطالبة', 'Claim status'), '<select id="e-claim" data-e="claimStatus"' + dis + '>' + Object.keys(CLAIM).map(function (x) { return '<option value="' + x + '"' + ((d.claimStatus || '') === x ? ' selected' : '') + '>' + L(CLAIM[x][0], CLAIM[x][1]) + '</option>'; }).join('') + '</select>') +
