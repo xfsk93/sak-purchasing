@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261214110151">
+<meta name="sak-build" content="20261214111718">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1690,6 +1690,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     $('#view').innerHTML = html;
     if (S.view === 'orders' && S.editor) refreshEditor();
     localize($('#view'));
+    saPost();
     if (keep) { var el = document.getElementById(keep.id); if (el) { el.focus(); try { el.setSelectionRange(keep.s, keep.e); } catch (e) { /* not a text field */ } } }
   }
   var ICON = {
@@ -2253,7 +2254,36 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     var rng = function (ms) { return ms.length ? (ms.length === 1 ? ms[0] : ms[0] + ' → ' + ms[ms.length - 1]) : ''; };
     return '<p class="muted small" style="margin:-4px 0 12px">' + L('الفترة: ', 'Period: ') + '<b class="num">' + esc(rng(P.ms) || '—') + '</b>' + (P.prev.length ? L(' · مقارنة بـ ', ' · compared with ') + '<span class="num">' + esc(rng(P.prev)) + '</span>' : L(' · لا توجد فترة سابقة للمقارنة', ' · no earlier period to compare')) + L(' · المبالغ بالريال بدون ضريبة القيمة المضافة', ' · amounts in SAR without VAT') + '</p>';
   }
-  function saShow(key, list, n) { var st = saState(); return st.show[key] ? list : list.slice(0, n || 25); }
+  function saShow(key, list) { return list; }   // all rows are rendered; saPost hides rows past 25 after sorting (2026-12-14)
+  // Click a column header to sort: first click biggest first, second click smallest first (owner 2026-12-14).
+  // Works on the rendered rows so every table sorts the same way; the sort is kept per table while the page is open.
+  function saCellVal(td, num) {
+    var t = (td ? td.textContent : '').trim();
+    if (!num) return t.toLowerCase();
+    var m = t.replace(/,/g, '').match(/[-+]?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : -Infinity;
+  }
+  function saSortTable(t, i, dir) {
+    var th = t.tHead && t.tHead.rows[0] && t.tHead.rows[0].cells[i], body = t.tBodies[0]; if (!th || !body) return;
+    var num = th.classList.contains('n'), rows = Array.prototype.slice.call(body.rows).map(function (r, k) { return { r: r, k: k, v: saCellVal(r.cells[i], num) }; });
+    rows.sort(function (a, b) { var c = a.v < b.v ? -1 : a.v > b.v ? 1 : 0; return (dir === 'asc' ? c : -c) || a.k - b.k; });
+    rows.forEach(function (x) { body.appendChild(x.r); });
+  }
+  function saPost() {
+    if (S.view !== 'finance' || (S.finTab !== 'salesan' && S.finTab !== 'profit')) return;
+    var st = saState(); st.sorts = st.sorts || {};
+    Array.prototype.forEach.call(document.querySelectorAll('#view .card table'), function (t) {
+      var card = t.closest('.card'), h = card.querySelector('header h2'), key = S.finTab + ':' + (h ? h.textContent.trim() : ''), s = st.sorts[key];
+      t.dataset.sat = key;
+      Array.prototype.forEach.call(t.tHead ? t.tHead.rows[0].cells : [], function (th, i) {
+        if (!th.textContent.trim()) return;
+        th.dataset.act = 'sa-sort'; th.dataset.i = i; th.style.cursor = 'pointer'; th.title = L('اضغط للترتيب', 'Click to sort');
+        if (s && s.i === i) th.textContent = th.textContent + (s.dir === 'asc' ? ' ▲' : ' ▼');
+      });
+      if (s) saSortTable(t, s.i, s.dir);
+      var more = card.querySelector('[data-act="sa-all"]');
+      if (more && !st.show[more.dataset.v] && t.tBodies[0]) Array.prototype.forEach.call(t.tBodies[0].rows, function (r, k) { r.hidden = k >= 25; });
+    });
+  }
   function saMore(key, total, n) { var st = saState(); n = n || 25; return total > n ? '<p class="small" style="margin:8px 12px"><button class="btn sm" data-act="sa-all" data-v="' + key + '">' + (st.show[key] ? L('عرض أقل', 'Show fewer') : L('عرض الكل', 'Show all') + ' (' + total + ')') + '</button></p>' : ''; }
   function saEmpty(title) {
     return '<div class="card"><div class="empty">' + L('لا توجد بيانات فواتير بعد. ارفع ملف مبيعات دفترة (Sales_ALL) من الإعدادات ← تحديث البيانات ← المبيعات، وسيملأ هذه الصفحة أيضاً.', 'No invoice data yet. Upload the Daftra sales file (Sales_ALL) in Setup → Update data → Sales; it fills this page too.') +
@@ -4138,6 +4168,10 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     'db-export': function () { exportXlsx('KPIs', 'SAK-dashboard', exportDashboard()); },
     'sa-export': function () { exportXlsx('Sales', 'SAK-sales-analysis', saExport(false)); },
     'pf-export': function () { exportXlsx('Profit', 'SAK-profit', saExport(true)); },
+    'sa-sort': function (el) {
+      var st = saState(), key = el.closest('table').dataset.sat, i = +el.dataset.i, cur = (st.sorts = st.sorts || {})[key];
+      st.sorts[key] = { i: i, dir: cur && cur.i === i && cur.dir === 'desc' ? 'asc' : 'desc' }; render();
+    },
     'sa-all': function (el) { var st = saState(); st.show[el.dataset.v] = !st.show[el.dataset.v]; render(); },
     'sa-city': function (el) { var st = saState(); st.city = st.city === el.dataset.v ? '*' : el.dataset.v; render(); },
     'db-abc': function (el) { dbState().abc = el.dataset.v; render(); var w = $('#db-wrap'); if (w) w.scrollIntoView({ block: 'start' }); },
