@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261214103836">
+<meta name="sak-build" content="20261214105623">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2134,10 +2134,12 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       var cust = String(r.cust === null || r.cust === undefined ? '' : r.cust).trim() || '—', rep = String(r.rep === null || r.rep === undefined ? '' : r.rep).trim() || '—';
       var ci = d.ci[cust]; if (ci === undefined) { ci = d.ci[cust] = d.c.length; d.c.push(cust); }
       var pi = d.pi[rep]; if (pi === undefined) { pi = d.pi[rep] = d.p.length; d.p.push(rep); }
-      var cy = cityOf(r.inv, cust), t = r.qty < 0 ? 'r' : 's', k = D.skuBy[r.code];
-      var ctn = r.ctn !== null ? r.ctn : k ? r.qty / (N(k.stockDiv) || N(k.pcs) || 1) : 0;
-      var key = r.code + '|' + ci + '|' + cy.c + '|' + pi + '|' + t, a = d.r[key] || (d.r[key] = [r.code, ci, cy.c, pi, t, 0, 0, 0, 0, 0, 0]);
-      a[5] += ctn; a[6] += r.qty; a[7] += r.tot - r.tax; a[8] += r.disc; a[9] += r.tax; a[10]++;
+      var cy = cityOf(r.inv, cust), t = r.qty < 0 ? 'r' : 's';
+      // a[5] = Daftra's own CTN; a[11] = pieces of lines without a Daftra CTN, turned into CTN when read with the item's
+      // current pieces per carton, so fixing the item card recalculates Finance without a new upload (owner 2026-12-14)
+      var key = r.code + '|' + ci + '|' + cy.c + '|' + pi + '|' + t, a = d.r[key] || (d.r[key] = [r.code, ci, cy.c, pi, t, 0, 0, 0, 0, 0, 0, 0]);
+      if (r.ctn !== null) a[5] += r.ctn; else a[11] += r.qty;
+      a[6] += r.qty; a[7] += r.tot - r.tax; a[8] += r.disc; a[9] += r.tax; a[10]++;
       d.lines++; if (cy.by === 'cust') d.byCust++; if (!cy.c) d.noCity++;
       if (t === 's') {
         var ik = ci + '|' + cy.c + '|' + pi, b = d.i[ik] || (d.i[ik] = { inv: {}, first: r.day, last: r.day });
@@ -2150,7 +2152,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     Object.keys(out).sort().forEach(function (mo) {
       var d = out[mo], from = first > mo + '-01' ? first : mo + '-01', to = last < monthEnd(mo) ? last : monthEnd(mo);
       docs[mo] = { m: mo, from: from, to: to, full: from === mo + '-01' && to === monthEnd(mo), file: fileName || '', at: todayIso(), c: d.c, p: d.p,
-        r: Object.keys(d.r).map(function (k) { var a = d.r[k]; return [a[0], a[1], a[2], a[3], a[4], r3(a[5]), r3(a[6]), r2(a[7]), r2(a[8]), r2(a[9]), a[10]]; }),
+        r: Object.keys(d.r).map(function (k) { var a = d.r[k]; return [a[0], a[1], a[2], a[3], a[4], r3(a[5]), r3(a[6]), r2(a[7]), r2(a[8]), r2(a[9]), a[10], r3(a[11])]; }),
         i: Object.keys(d.i).map(function (k) { var p = k.split('|'), b = d.i[k]; return [+p[0], p[1], +p[2], Object.keys(b.inv).length, b.first, b.last]; }),
         last: d.last, names: d.names, lines: d.lines, byCust: d.byCust, noCity: d.noCity };
     });
@@ -2170,7 +2172,10 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       if (!d || !d.m) return;
       months.push({ m: d.m, full: !!d.full, from: d.from, to: d.to, byCust: N(d.byCust), noCity: N(d.noCity), lines: N(d.lines) });
       if (d.to > end) end = d.to;
-      (d.r || []).forEach(function (a) { if (!D.skuBy[String(a[0])]) return; rows.push({ m: d.m, code: String(a[0]), cust: d.c[a[1]], city: a[2] || '', rep: d.p[a[3]], t: a[4], ctn: N(a[5]), qty: N(a[6]), net: N(a[7]), disc: N(a[8]), vat: N(a[9]), n: N(a[10]) }); });
+      (d.r || []).forEach(function (a) {
+        var k = D.skuBy[String(a[0])]; if (!k) return;
+        var ctn = N(a[5]) + (N(a[11]) ? N(a[11]) / (N(k.stockDiv) || N(k.pcs) || 1) : 0);   // docs saved before 2026-12-14 have no a[11]: CTN as stored
+        rows.push({ m: d.m, code: String(a[0]), cust: d.c[a[1]], city: a[2] || '', rep: d.p[a[3]], t: a[4], ctn: ctn, qty: N(a[6]), net: N(a[7]), disc: N(a[8]), vat: N(a[9]), n: N(a[10]) }); });
       (d.i || []).forEach(function (a) { inv.push({ m: d.m, cust: d.c[a[0]], city: a[1] || '', rep: d.p[a[2]], n: N(a[3]), first: a[4], last: a[5] }); });
       Object.keys(d.last || {}).forEach(function (c) { if (D.skuBy[c] && (!lastDay[c] || d.last[c] > lastDay[c])) lastDay[c] = d.last[c]; });
       Object.keys(d.names || {}).forEach(function (c) { if (!names[c]) names[c] = d.names[c]; });
