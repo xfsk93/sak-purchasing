@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261214105623">
+<meta name="sak-build" content="20261214110151">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3670,7 +3670,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     return h;
   };
   function salesAgg() {
-    var m = S.simp, agg = {}, br = {}, months = {}, unknown = {}, skipped = {}, days = [];
+    var m = S.simp, agg = {}, br = {}, months = {}, unknown = {}, skipped = {}, days = [], pc = {}, pcBr = {};
     if (m.hasDate) m.recs.forEach(function (r) { if (r.day) days.push(r.day); });
     days.sort(); var first = days[0], last = days[days.length - 1];
     // a month counts only if the file covers it fully (starts on the 1st or earlier, runs to its last day)
@@ -3683,15 +3683,17 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       if (m.hasDate && !complete(mon)) { skipped[mon] = 1; return; }
       var k = D.skuBy[r.code]; if (!k) { unknown[r.code] = 1; return; }
       var per = N(k.stockDiv) || N(k.pcs) || 1;
-      var q = m.unit === 'file' && r.ctn !== null ? r.ctn : m.unit === 'ctn' ? r.qty : r.qty / per;
+      var fromPcs = !(m.unit === 'file' && r.ctn !== null) && m.unit !== 'ctn', q = !fromPcs ? (m.unit === 'ctn' ? r.qty : r.ctn) : r.qty / per;
       (agg[r.code] = agg[r.code] || {})[mon] = ((agg[r.code] || {})[mon] || 0) + q;
+      // pieces converted with the item's pieces per carton: kept so a later change of pieces per carton can rescale the month (2026-12-14)
+      if (fromPcs) { (pc[r.code] = pc[r.code] || {})[mon] = (pc[r.code][mon] || 0) + r.qty; if (r.br && !unsplit[mon]) { var pb = (pcBr[r.code] = pcBr[r.code] || {}); pb[r.br] = pb[r.br] || {}; pb[r.br][mon] = (pb[r.br][mon] || 0) + r.qty; } }
       if (r.br && !unsplit[mon]) { var b = (br[r.code] = br[r.code] || {}); b[r.br] = b[r.br] || {}; b[r.br][mon] = (b[r.br][mon] || 0) + q; }
       var t = months[mon] = months[mon] || { skus: {}, ctn: 0, ruh: 0, jed: 0, dam: 0, split: !unsplit[mon] }; t.skus[r.code] = 1; t.ctn += q; if (r.br && !unsplit[mon]) t[r.br] += q;
     });
     var sold = {}, outDays = {}, full = Object.keys(months).filter(function (mo) { return m.hasDate && complete(mo); }).sort();
     if (m.hasDate) m.recs.forEach(function (r) { if (r.day && r.qty > 0 && D.skuBy[r.code]) (sold[r.code] = sold[r.code] || {})[r.day] = 1; });
     Object.keys(sold).forEach(function (c) { var o = E.findOutDays(Object.keys(sold[c]).sort(), first, last, full); if (Object.keys(o).length) outDays[c] = o; });
-    return { agg: agg, br: br, months: months, unknown: Object.keys(unknown), skipped: Object.keys(skipped).sort(), first: first, last: last, outDays: outDays, full: full };
+    return { agg: agg, br: br, pc: pc, pcBr: pcBr, months: months, unknown: Object.keys(unknown), skipped: Object.keys(skipped).sort(), first: first, last: last, outDays: outDays, full: full };
   }
   function salesPreview() {
     var m = S.simp; if (!m) return '';
@@ -3848,6 +3850,18 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     ['ruh', 'jed', 'dam'].forEach(function (k) { if (o[k] === null) o[k] = 0; });
     return o;
   }
+  // Pieces per carton (stock divisor, else pcs) changed: stock is always Daftra pieces ÷ divisor, so it is rescaled; sales months
+  // only for the pieces that were converted that way (salesPc / salesBrPc, recorded by uploads from 2026-12-14). Owner 2026-12-14.
+  function divRescale(old, body) {
+    var od = N(old.stockDiv) || N(old.pcs) || 1, nd = N(body.stockDiv) || N(body.pcs) || 1; if (od === nd) return false;
+    var f = od / nd, rnd = function (x) { return Math.round(x * 1000) / 1000; };
+    ['ruh', 'jed', 'dam'].forEach(function (b) { if (N(body[b]) === N(old[b])) body[b] = rnd(N(old[b]) * f); });   // not when typed in the card
+    // a month made only of pieces becomes pieces ÷ new divisor exactly; a mixed month moves by the pieces' share
+    var adj = function (v, p) { return Math.abs(v - p / od) < 0.01 ? rnd(p / nd) : rnd(v + p * (1 / nd - 1 / od)); }, pc = old.salesPc || {};
+    Object.keys(pc).forEach(function (mo) { if (body.sales[mo] !== undefined && N(body.sales[mo]) === N((old.sales || {})[mo])) body.sales[mo] = adj(N(body.sales[mo]), N(pc[mo])); });
+    if (old.salesBrPc && old.salesBr) { body.salesBr = clone(old.salesBr); Object.keys(old.salesBrPc).forEach(function (b) { Object.keys(old.salesBrPc[b] || {}).forEach(function (mo) { if (body.salesBr[b] && body.salesBr[b][mo] !== undefined) body.salesBr[b][mo] = adj(N(body.salesBr[b][mo]), N(old.salesBrPc[b][mo])); }); }); }
+    return true;
+  }
   function cleanShip(d) {
     return { no: String(d.no || '').trim(), supplier: String(d.supplier || '').trim(), status: stOf(d), orderDate: d.orderDate || '', eta: d.eta || '', currency: String(d.currency || '').trim() || 'SAR',
       fx: numOrNull(d.fx) || 1, incoterm: String(d.incoterm || '').trim(), payTerms: String(d.payTerms || '').trim(), containerType: d.containerType || '40ft', containers: numOrNull(d.containers), vatPct: numOrNull(d.vatPct) || 0, dutyActual: numOrNull(d.dutyActual), dutyPaid: !!d.dutyPaid, dutyPaidAt: d.dutyPaid && /^\d{4}-\d\d-\d\d$/.test(d.dutyPaidAt || '') ? d.dutyPaidAt : '', note: String(d.note || ''),
@@ -3947,8 +3961,8 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       if (S.drawer.isNew && S.skus.some(function (k) { return k.code === code; })) return toast('هذا الكود موجود مسبقاً.');
       if (!String(d.name || '').trim()) return toast(L('اكتب اسم الصنف.', 'Enter the item name.'));
       var body = cleanSku(d);
-      var isNew = S.drawer.isNew;
-      write(function () { return isNew ? S.db.doc('skus/' + code).set(body) : S.db.doc('skus/' + code).update(body); }).then(function () { toast(L('تم حفظ الصنف ', 'SKU saved: ') + code); S.drawer = null; renderDrawer(); }).catch(fail);
+      var isNew = S.drawer.isNew, rs = isNew ? false : divRescale(D.skuBy[code] || {}, body);
+      write(function () { return isNew ? S.db.doc('skus/' + code).set(body) : S.db.doc('skus/' + code).update(body); }).then(function () { toast(L('تم حفظ الصنف ', 'SKU saved: ') + code + (rs ? L(' · أُعيد حساب المخزون والمبيعات بالكرتون الجديد', ' · stock and sales recalculated for the new carton') : '')); S.drawer = null; renderDrawer(); }).catch(fail);
     },
     'del-sku': function (el) {
       if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.textContent = 'تأكيد الحذف'; return; }
@@ -4336,6 +4350,8 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       var c = codes[i++], k = D.skuBy[c] || {}, body = { sales: Object.assign({}, k.sales || {}) };
       Object.keys(a.agg[c]).forEach(function (mo) { body.sales[mo] = Math.round(a.agg[c][mo] * 100) / 100; });
       if (a.full.length) { body.outDays = Object.assign({}, k.outDays || {}); a.full.forEach(function (mo) { delete body.outDays[mo]; }); Object.assign(body.outDays, a.outDays[c] || {}); }
+      body.salesPc = Object.assign({}, k.salesPc || {}); Object.keys(a.agg[c]).forEach(function (mo) { var v = ((a.pc[c] || {})[mo]) || 0; if (v) body.salesPc[mo] = Math.round(v * 1000) / 1000; else delete body.salesPc[mo]; });
+      if (a.br[c]) { body.salesBrPc = clone(k.salesBrPc || {}); Object.keys(a.br[c]).forEach(function (b) { body.salesBrPc[b] = body.salesBrPc[b] || {}; Object.keys(a.br[c][b]).forEach(function (mo) { var v = (((a.pcBr[c] || {})[b]) || {})[mo] || 0; if (v) body.salesBrPc[b][mo] = Math.round(v * 1000) / 1000; else delete body.salesBrPc[b][mo]; }); }); }
       if (a.br[c]) { body.salesBr = clone(k.salesBr || {}); Object.keys(a.br[c]).forEach(function (b) { body.salesBr[b] = body.salesBr[b] || {}; Object.keys(a.br[c][b]).forEach(function (mo) { body.salesBr[b][mo] = Math.round(a.br[c][b][mo] * 100) / 100; }); }); }
       return write(function () { return S.db.doc('skus/' + c).update(body); }).then(function () { m.done = i; if (i % 10 === 0) render(); return sleep(40); }).then(next);
     }
