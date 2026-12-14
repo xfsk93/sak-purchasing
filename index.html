@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261214102547">
+<meta name="sak-build" content="20261214103836">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2191,7 +2191,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   }
   function saSet(sf, ms, opt) {
     var st = saState(), want = {}; ms.forEach(function (m) { want[m] = 1; }); opt = opt || {};
-    var ok = function (x) { return want[x.m] && (opt.anyCity || st.city === '*' || x.city === st.city) && (opt.anyRep || st.rep === '*' || x.rep === st.rep); };
+    var ok = function (x) { return want[x.m] && !(opt.skip && x.code !== undefined && opt.skip[x.code]) && (opt.anyCity || st.city === '*' || x.city === st.city) && (opt.anyRep || st.rep === '*' || x.rep === st.rep); };
     return { rows: sf.rows.filter(ok), inv: sf.inv.filter(ok) };
   }
   var COSTAT = {};
@@ -2202,19 +2202,19 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     if (c) {
       var end = monthEnd(mo), rec = c.hist.filter(function (x) { return x.rec && x.perCtn > 0; }), pick = null;
       rec.forEach(function (x) { if (String(x.date || '') <= end) pick = x; });
-      if (pick) res = { v: pick.perCtn, src: 'rec', no: pick.no };
-      else if (rec.length) res = { v: rec[0].perCtn, src: 'old', no: rec[0].no };   // sold before the first priced shipment arrived
-      else { var est = c.hist.filter(function (x) { return !x.rec && x.perCtn > 0; }); if (est.length) res = { v: est[est.length - 1].perCtn, src: 'est', no: est[est.length - 1].no }; }
+      if (pick) res = { v: pick.perCtn, src: 'rec', no: pick.no, fob: pick.fob };
+      else if (rec.length) res = { v: rec[0].perCtn, src: 'old', no: rec[0].no, fob: rec[0].fob };   // sold before the first priced shipment arrived
+      else { var est = c.hist.filter(function (x) { return !x.rec && x.perCtn > 0; }); if (est.length) res = { v: est[est.length - 1].perCtn, src: 'est', no: est[est.length - 1].no, fob: est[est.length - 1].fob }; }
     }
     return (COSTAT.v[key] = res);
   }
-  function saAcc() { return { sales: 0, ret: 0, ctnS: 0, ctnR: 0, disc: 0, lines: 0, invs: 0, custs: {}, codes: {}, cogs: 0, cNet: 0, cCtn: 0, noCost: 0, lastDay: '', src: {}, city: {} }; }
+  function saAcc() { return { sales: 0, ret: 0, ctnS: 0, ctnR: 0, disc: 0, lines: 0, invs: 0, custs: {}, codes: {}, cogs: 0, cNet: 0, cCtn: 0, cFob: 0, noCost: 0, lastDay: '', src: {}, city: {} }; }
   function saGroup(set, key, prof) {
     var o = {};
     set.rows.forEach(function (r) {
       var k = key(r); if (k === undefined || k === null) return; var a = o[k] = o[k] || saAcc();
       if (r.t === 's') { a.sales += r.net; a.ctnS += r.ctn; a.disc += r.disc; a.lines += r.n; a.custs[r.cust] = 1; a.codes[r.code] = 1; a.city[r.city] = (a.city[r.city] || 0) + r.net; } else { a.ret += r.net; a.ctnR += r.ctn; }
-      if (prof) { var c = costAt(r.code, r.m); if (c) { a.cogs += r.ctn * c.v; a.cNet += r.net; a.cCtn += r.ctn; a.src[c.src] = 1; } else a.noCost += r.net; }
+      if (prof) { var c = costAt(r.code, r.m); if (c) { a.cogs += r.ctn * c.v; a.cNet += r.net; a.cCtn += r.ctn; a.cFob += r.ctn * N(c.fob); a.src[c.src] = 1; } else a.noCost += r.net; }
     });
     set.inv.forEach(function (x) { var k = key(x); if (k === undefined || k === null) return; var a = o[k] = o[k] || saAcc(); a.invs += x.n; if (x.last > a.lastDay) a.lastDay = x.last; });
     Object.keys(o).forEach(function (k) {
@@ -2224,7 +2224,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       a.avgInv = a.invs ? a.sales / a.invs : null; a.lpi = a.invs ? a.lines / a.invs : null;
       a.nCust = Object.keys(a.custs).length; a.nCode = Object.keys(a.codes).length;
       a.profit = a.cNet - a.cogs; a.margin = a.cNet > 0 ? a.profit / a.cNet : null; a.ppc = a.cCtn > 0 ? a.profit / a.cCtn : null;
-      a.unitCost = a.cCtn > 0 ? a.cogs / a.cCtn : null; a.cover = a.cNet + a.noCost > 0 ? a.cNet / (a.cNet + a.noCost) : null;
+      a.unitCost = a.cCtn > 0 ? a.cogs / a.cCtn : null; a.fob = a.cCtn > 0 && a.cFob > 0 ? a.cFob / a.cCtn : null; a.cover = a.cNet + a.noCost > 0 ? a.cNet / (a.cNet + a.noCost) : null;
       var bc = '', bv = -Infinity; Object.keys(a.city).forEach(function (c) { if (a.city[c] > bv) { bv = a.city[c]; bc = c; } }); a.mainCity = bc;
     });
     return o;
@@ -2332,8 +2332,8 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     if (!items.length) return '<div class="note" style="margin-bottom:14px">' + L('لا تنبيهات في هذه الفترة.', 'No alerts in this period.') + '</div>';
     return '<div class="card"><header><h2>' + L('تنبيهات', 'Alerts') + '</h2></header><div class="body" style="display:grid;gap:8px">' + items.map(function (x) { return '<div><b>' + x[0] + '</b> <span class="tag warn num">' + x[2] + '</span><div class="small muted" style="margin-top:2px">' + x[1] + '</div></div>'; }).join('') + '</div></div>';
   }
-  function saCityTable(sf, P, prof) {
-    var cur = saGroup(saSet(sf, P.ms, { anyCity: true }), function (x) { return x.city; }, prof), prv = saGroup(saSet(sf, P.prev, { anyCity: true }), function (x) { return x.city; }, prof);
+  function saCityTable(sf, P, prof, skip) {
+    var cur = saGroup(saSet(sf, P.ms, { anyCity: true, skip: skip }), function (x) { return x.city; }, prof), prv = saGroup(saSet(sf, P.prev, { anyCity: true, skip: skip }), function (x) { return x.city; }, prof);
     var tot = 0, totP = 0; Object.keys(cur).forEach(function (k) { tot += cur[k].net; totP += cur[k].profit; });
     var list = CITY.filter(function (c) { return cur[c[0]]; });
     var head = prof ? [L('المدينة', 'City'), L('صافي المبيعات', 'Net sales'), L('التكلفة', 'Cost of goods'), L('مجمل الربح', 'Gross profit'), L('الهامش', 'Margin'), L('السابق', 'Before'), L('ربح الكرتون', 'Profit / CTN'), L('حصة الربح', 'Profit share'), L('تغطية التكلفة', 'Cost coverage')]
@@ -2347,8 +2347,8 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
         return '<tr class="click" data-act="sa-city" data-v="' + c[0] + '"' + (on ? ' style="box-shadow:inset 3px 0 0 var(--accent)"' : '') + '><td><b>' + L(c[1], c[2]) + '</b></td>' + cells.map(function (x) { return '<td class="n">' + x + '</td>'; }).join('') + '</tr>';
       }).join('') + '</tbody></table></div></div>';
   }
-  function saMonthTable(sf, prof) {
-    var set = saSet(sf, sf.months.map(function (x) { return x.m; })), g = saGroup(set, function (x) { return x.m; }, prof), prev = null;
+  function saMonthTable(sf, prof, skip) {
+    var set = saSet(sf, sf.months.map(function (x) { return x.m; }), { skip: skip }), g = saGroup(set, function (x) { return x.m; }, prof), prev = null;
     var max = Math.max.apply(null, sf.months.map(function (x) { var a = g[x.m]; return a ? Math.abs(prof ? a.profit : a.net) : 0; }).concat([1]));
     var head = prof ? [L('الشهر', 'Month'), L('صافي المبيعات', 'Net sales'), L('التكلفة', 'Cost of goods'), L('مجمل الربح', 'Gross profit'), '', L('الهامش', 'Margin'), L('ربح الكرتون', 'Profit / CTN'), L('تغطية التكلفة', 'Cost coverage')]
       : [L('الشهر', 'Month'), L('صافي المبيعات', 'Net sales'), '', L('مقابل الشهر السابق', 'vs month before'), 'CTN', L('سعر الكرتون', 'Price / CTN'), L('الفواتير', 'Invoices'), L('العملاء', 'Customers'), L('الخصم', 'Discount'), L('المرتجعات', 'Returns')];
@@ -2379,7 +2379,12 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     var sf = sfData(), st = saState();
     var h = '<div class="head"><div><h1>' + L('الأرباح', 'Profit') + '</h1><p>' + L('مجمل الربح = صافي المبيعات بدون ضريبة − الكراتين × التكلفة الواصلة للكرتون. التكلفة من آخر شحنة مستلمة قبل نهاية شهر البيع.', 'Gross profit = net sales without VAT − cartons × landed cost per CTN. Cost comes from the latest shipment received before the end of the sale month.') + '</p></div><div class="actions">' + (S.dl && sf.months.length ? '<button class="btn" data-act="pf-export">' + L('تصدير Excel', 'Export Excel') + '</button>' : '') + '</div></div>';
     if (!sf.months.length) return h + saEmpty();
-    var P = saPeriod(sf, st.per), cur = saSet(sf, P.ms), prv = saSet(sf, P.prev), T = saTot(cur, true), T0 = saTot(prv, true);
+    var P = saPeriod(sf, st.per);
+    // likely carton / price mismatch (owner 2026-12-14): average selling price per CTN below the purchase price per CTN before any freight
+    // (FOB). Selling under FOB is almost always a unit difference between Daftra and the PO, or a wrong PO price: flagged, kept out of profit.
+    var chk = saList(saGroup(saSet(sf, P.ms), function (x) { return x.code; }, true)).filter(function (a) { return a.price !== null && a.fob !== null && a.price < a.fob; }), skip = {};
+    chk.forEach(function (a) { skip[a.k] = 1; });
+    var cur = saSet(sf, P.ms, { skip: skip }), prv = saSet(sf, P.prev, { skip: skip }), T = saTot(cur, true), T0 = saTot(prv, true);
     var prods = saList(saGroup(cur, function (x) { return x.code; }, true));
     // below cost: sale lines per product × customer whose average price is under the landed cost
     var pc = saList(saGroup({ rows: cur.rows.filter(function (r) { return r.t === 's'; }), inv: [] }, function (x) { return x.code + '\u0001' + x.cust; }, true)).filter(function (a) { return a.cCtn > 0 && a.profit < -0.5; }).sort(function (a, b) { return a.profit - b.profit; });
@@ -2394,7 +2399,9 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       tile(L('المبيعات المحسوبة', 'Sales with a cost'), f0(T.cNet), L('ر.س · التكلفة ', 'SAR · cost of goods ') + f0(T.cogs), '') +
       tile(L('تغطية التكلفة', 'Cost coverage'), pct(T.cover, 0), f0(T.noCost) + L(' ر.س مبيعات بلا تكلفة (خارج الربح)', ' SAR of sales without a cost (left out)'), T.cover !== null && T.cover < 0.9 ? 'urg' : '') +
       tile(L('بيع تحت التكلفة', 'Sold below cost'), f0(Math.abs(loss)), pc.length + L(' صنف × عميل · ر.س خسارة', ' item × customer · SAR lost'), pc.length ? 'crit' : '') + '</div>';
-    h += saCityTable(sf, P, true) + saMonthTable(sf, true);
+    h += (chk.length ? '<div class="card"><header><h2>' + L('راجع الكرتون أو سعر الشراء', 'Check carton size or PO price') + ' <span class="tag warn num">' + chk.length + '</span></h2><span class="muted small">' + L('سعر البيع للكرتون أقل من سعر الشراء قبل الشحن (FOB)؛ غالباً كرتون دفترة غير كرتون أمر الشراء أو السعر في الأمر خاطئ. هذه الأصناف خارج أرقام الربح حتى تُصحَّح.', 'Selling price per CTN is below the purchase price before freight (FOB); usually Daftra\'s carton is not the PO carton, or the PO price is wrong. These items are left out of the profit figures until fixed.') + '</span></header><div class="scroll"><table><thead><tr><th>' + L('الكود', 'Code') + '</th><th>' + L('الصنف', 'Item') + '</th><th class="n">' + L('حبات/كرتون في النظام', 'Pcs / CTN in system') + '</th><th class="n">CTN</th><th class="n">' + L('سعر البيع/كرتون', 'Sell / CTN') + '</th><th class="n">' + L('الشراء FOB/كرتون', 'FOB / CTN') + '</th><th class="n">' + L('التكلفة الواصلة', 'Landed cost') + '</th><th>' + L('التكلفة من', 'Cost from') + '</th><th class="n">' + L('صافي المبيعات', 'Net sales') + '</th></tr></thead><tbody>' +
+      chk.sort(function (a, b) { return b.sales - a.sales; }).map(function (a) { var k = D.skuBy[a.k] || {}, c = costAt(a.k, P.ms[P.ms.length - 1]) || {}; return '<tr' + (canSee('plan') ? ' class="click" data-act="open-sku" data-v="' + esc(a.k) + '"' : '') + '><td class="num">' + esc(a.k) + '</td><td><div class="item-name">' + esc(saName(sf, a.k)) + '</div></td><td class="n">' + (k.pcs ? esc(k.pcs) : '—') + (k.stockDiv && k.stockDiv !== k.pcs ? ' / ' + esc(k.stockDiv) : '') + '</td><td class="n">' + f0(a.ctnS) + '</td><td class="n">' + f2(a.price) + '</td><td class="n" style="color:var(--crit)">' + f2(a.fob) + '</td><td class="n">' + f2(a.unitCost) + '</td><td>' + esc(c.no || '') + (c.src === 'est' ? ' <span class="tag">' + L('لم يصل', 'not arrived') + '</span>' : '') + '</td><td class="n">' + f0(a.sales) + '</td></tr>'; }).join('') + '</tbody></table></div></div>' : '');
+    h += saCityTable(sf, P, true, skip) + saMonthTable(sf, true, skip);
     prods.sort(function (a, b) { return b.profit - a.profit; });
     var pl = saShow('pprod', prods.filter(function (a) { return a.cCtn !== 0; }));
     h += '<div class="card"><header><h2>' + L('الربح حسب الصنف', 'Profit by product') + '</h2></header><div class="scroll"><table><thead><tr><th>' + L('الكود', 'Code') + '</th><th>' + L('الصنف', 'Item') + '</th><th class="n">CTN</th><th class="n">' + L('سعر الكرتون', 'Price / CTN') + '</th><th class="n">' + L('تكلفة الكرتون', 'Cost / CTN') + '</th><th class="n">' + L('ربح الكرتون', 'Profit / CTN') + '</th><th class="n">' + L('صافي المبيعات', 'Net sales') + '</th><th class="n">' + L('مجمل الربح', 'Gross profit') + '</th><th class="n">' + L('الهامش', 'Margin') + '</th><th></th></tr></thead><tbody>' +
