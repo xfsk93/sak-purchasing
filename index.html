@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261214101523">
+<meta name="sak-build" content="20261214102547">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2124,11 +2124,11 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   function r3(x) { return Math.round(x * 1000) / 1000; }
   function sfBuild(recs, fileName) {
     var days = [], out = {};
-    recs.forEach(function (r) { if (r.day && r.tot !== null) days.push(r.day); });
+    recs.forEach(function (r) { if (r.day && r.tot !== null) days.push(r.day); });   // file coverage uses every line
     if (!days.length) return null;
     days.sort(); var first = days[0], last = days[days.length - 1];
     recs.forEach(function (r) {
-      if (!r.day || r.tot === null) return;
+      if (!r.day || r.tot === null || !D.skuBy[r.code]) return;   // only items in the purchase system (owner 2026-12-14)
       var mo = r.day.slice(0, 7), d = out[mo];
       if (!d) d = out[mo] = { c: [], p: [], ci: {}, pi: {}, r: {}, i: {}, last: {}, names: {}, byCust: 0, noCity: 0, lines: 0 };
       var cust = String(r.cust === null || r.cust === undefined ? '' : r.cust).trim() || '—', rep = String(r.rep === null || r.rep === undefined ? '' : r.rep).trim() || '—';
@@ -2164,19 +2164,19 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     return { save: save, keep: keep };
   }
   function sfData() {
-    if (S._sf && S._sf.src === S.sdata) return S._sf;
+    if (S._sf && S._sf.src === S.sdata && S._sf.skus === D.skuBy) return S._sf;
     var rows = [], inv = [], months = [], lastDay = {}, end = '', names = {};
     (S.sdata || []).forEach(function (d) {
       if (!d || !d.m) return;
       months.push({ m: d.m, full: !!d.full, from: d.from, to: d.to, byCust: N(d.byCust), noCity: N(d.noCity), lines: N(d.lines) });
       if (d.to > end) end = d.to;
-      (d.r || []).forEach(function (a) { rows.push({ m: d.m, code: String(a[0]), cust: d.c[a[1]], city: a[2] || '', rep: d.p[a[3]], t: a[4], ctn: N(a[5]), qty: N(a[6]), net: N(a[7]), disc: N(a[8]), vat: N(a[9]), n: N(a[10]) }); });
+      (d.r || []).forEach(function (a) { if (!D.skuBy[String(a[0])]) return; rows.push({ m: d.m, code: String(a[0]), cust: d.c[a[1]], city: a[2] || '', rep: d.p[a[3]], t: a[4], ctn: N(a[5]), qty: N(a[6]), net: N(a[7]), disc: N(a[8]), vat: N(a[9]), n: N(a[10]) }); });
       (d.i || []).forEach(function (a) { inv.push({ m: d.m, cust: d.c[a[0]], city: a[1] || '', rep: d.p[a[2]], n: N(a[3]), first: a[4], last: a[5] }); });
-      Object.keys(d.last || {}).forEach(function (c) { if (!lastDay[c] || d.last[c] > lastDay[c]) lastDay[c] = d.last[c]; });
+      Object.keys(d.last || {}).forEach(function (c) { if (D.skuBy[c] && (!lastDay[c] || d.last[c] > lastDay[c])) lastDay[c] = d.last[c]; });
       Object.keys(d.names || {}).forEach(function (c) { if (!names[c]) names[c] = d.names[c]; });
     });
     months.sort(function (a, b) { return a.m.localeCompare(b.m); });
-    return (S._sf = { src: S.sdata, rows: rows, inv: inv, months: months, end: end, lastDay: lastDay, names: names });
+    return (S._sf = { src: S.sdata, skus: D.skuBy, rows: rows, inv: inv, months: months, end: end, lastDay: lastDay, names: names });
   }
   function saState() { return S.saf || (S.saf = { per: '3', city: '*', rep: '*', sort: 'net', show: {} }); }
   function saName(sf, code) { var k = D.skuBy[code]; return (k && k.name) || sf.names[code] || ''; }
