@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261214111718">
+<meta name="sak-build" content="20261215115049">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1533,8 +1533,8 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   function pkRefresh() { var w = $('#pk-wrap'); if (w) { w.innerHTML = pkTable(canPack() ? '' : ' disabled'); localize(w); } var n = Object.keys(pkState().edits).length, b = $('#pk-save'); if (b) { b.disabled = !n; b.textContent = L('حفظ التغييرات', 'Save changes') + (n ? ' (' + n + ')' : ''); } var d = $('[data-act="pk-discard"]'); if (d) d.disabled = !n; }
   /* Stock transfers: balance each item's stock across branches by branch sales, in whole pallets. */
   var BRS = [['ruh', 'الرياض', 'Riyadh'], ['jed', 'جدة', 'Jeddah'], ['dam', 'الدمام', 'Dammam']];
-  /* Routes operations actually run (owner 2026-12-03): Jeddah ships only to Riyadh. */
-  var TR_OK = { 'jed>ruh': 1, 'ruh>jed': 1, 'ruh>dam': 1, 'dam>ruh': 1, 'dam>jed': 1 };
+  /* Routes operations actually run (owner 2026-12-03; Jeddah to Dammam added 2026-12-15). */
+  var TR_OK = { 'jed>ruh': 1, 'jed>dam': 1, 'ruh>jed': 1, 'ruh>dam': 1, 'dam>ruh': 1, 'dam>jed': 1 };
   function brName(b) { var x = BRS.filter(function (y) { return y[0] === b; })[0]; return x ? L(x[1], x[2]) : b; }
   function trState() { return S.tr || (S.tr = { trig: 1.5, keep: 3, fill: 3, route: '*', sup: '*' }); }
   function trMonths() { var ok = {}; (S.settings.salesMonthsBr || []).forEach(function (m) { ok[m] = 1; }); return monthsBack(S.settings.date, 6).filter(function (m) { return ok[m]; }).sort().slice(-3); }
