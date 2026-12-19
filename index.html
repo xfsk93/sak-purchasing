@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261215163835">
+<meta name="sak-build" content="20261219054053">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -384,6 +384,160 @@ table.mini th { font-size: 11px; }
 .gate-row.ok { color: var(--ok); }
 .gate .tag { cursor: pointer; background: transparent; font: inherit; font-size: 12px; }
 .need { outline: 2px solid var(--crit) !important; outline-offset: 1px; }
+/* Tasks board (2026-12-15; UX pass 2026-12-17) */
+.tk-pagehead .btn.primary { display: inline-flex; align-items: center; gap: 6px; }
+.tk-pagehead .btn svg, .tk-add svg, .tk-hadd svg, .tk-clear svg, .tk-x svg, .tk-pri svg, .tk-lbl svg, .tk-saved svg, .tk-check svg, .tk-zero svg, .tk-search svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* summary chips = filters */
+.tk-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 2px 0 14px; }
+@media (max-width: 760px) { .tk-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tk-stat { --c: var(--accent); --b: var(--accent-soft); display: flex; align-items: baseline; gap: 10px; text-align: start; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 11px 14px; cursor: pointer; color: var(--ink); font: inherit; transition: border-color .12s, box-shadow .12s, background .12s; }
+.tk-stat.late { --c: var(--crit); --b: var(--crit-bg); } .tk-stat.today, .tk-stat.high { --c: var(--urg); --b: var(--urg-bg); } .tk-stat.high { --c: var(--crit); --b: var(--crit-bg); }
+.tk-stat .v { font-size: 24px; font-weight: 700; line-height: 1; color: var(--muted); }
+.tk-stat.has .v { color: var(--c); }
+.tk-stat .k { font-size: 12.5px; color: var(--muted); }
+.tk-stat:hover { border-color: var(--c); }
+.tk-stat[aria-pressed="true"] { background: var(--b); border-color: var(--c); box-shadow: 0 0 0 1px var(--c) inset; }
+.tk-stat[aria-pressed="true"] .k { color: var(--c); font-weight: 600; }
+/* filter bar */
+.tk-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0 0 14px; }
+.tk-bar .seg { margin: 0; min-width: 210px; }
+.tk-bar select { height: 34px; border-radius: 10px; width: auto; flex: 0 1 230px; min-width: 150px; }
+.tk-bar select.on { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.tk-search { position: relative; flex: 1; min-width: 170px; max-width: 320px; margin-inline-start: auto; display: block; }
+.tk-search svg { position: absolute; inset-inline-start: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.tk-search input { width: 100%; height: 34px; border-radius: 10px; padding-inline-start: 32px; }
+.tk-clear { display: inline-flex; align-items: center; gap: 5px; border: 0; background: none; color: var(--accent); font: inherit; font-size: 12.5px; cursor: pointer; padding: 6px 4px; }
+.tk-clear:hover { text-decoration: underline; }
+/* board */
+.tk-tabs { display: none; grid-template-columns: repeat(3, 1fr); margin: 0 0 12px; }
+.tk-tabs .num { opacity: .7; }
+.tk-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+@media (max-width: 760px) { .tk-tabs { display: grid; } .tk-board { grid-template-columns: 1fr; } .tk-col:not(.cur) { display: none; } .tk-col { min-height: 0; } }
+.tk-col { --c: #8a93a3; background: var(--sunken); border-radius: 14px; padding: 8px; min-height: 180px; outline: 2px dashed transparent; outline-offset: -2px; transition: outline-color .12s, background .12s; }
+.tk-col[data-tkcol="doing"] { --c: var(--urg); } .tk-col[data-tkcol="done"] { --c: var(--ok); }
+.tk-col.over { outline-color: var(--accent); background: var(--accent-soft); }
+.tk-col > header { display: flex; align-items: center; gap: 8px; padding: 6px 6px 10px; }
+.tk-col > header i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+.tk-col > header b { font-size: 14px; }
+.tk-col > header .count { background: var(--surface); border-radius: 999px; padding: 0 8px; font-size: 12px; color: var(--muted); min-width: 22px; text-align: center; }
+.tk-hadd { margin-inline-start: auto; display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
+.tk-hadd:hover { background: var(--surface); color: var(--accent); }
+.tk-list { display: flex; flex-direction: column; gap: 8px; }
+/* card */
+.tk-card { display: flex; flex-direction: column; gap: 7px; text-align: start; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; cursor: pointer; color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .05); transition: box-shadow .14s, transform .14s, border-color .14s; position: relative; }
+.tk-card:hover { box-shadow: 0 6px 18px rgba(0, 0, 0, .10); transform: translateY(-1px); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+.tk-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tk-card.high::before { content: ""; position: absolute; inset-block: 10px; inset-inline-start: -1px; width: 3px; border-radius: 3px; background: var(--crit); }
+.tk-card.late { border-color: color-mix(in srgb, var(--crit) 35%, var(--line)); }
+.tk-card.dragging { opacity: .45; transform: rotate(1.5deg); }
+.tk-top { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.tk-head { display: flex; gap: 8px; align-items: flex-start; }
+.tk-check { flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; border: 1.6px solid color-mix(in srgb, var(--muted) 70%, transparent); background: var(--surface); display: grid; place-items: center; color: transparent; cursor: pointer; padding: 0; transition: background .12s, border-color .12s, color .12s; }
+.tk-check svg { width: 12px; height: 12px; stroke-width: 2.4; }
+button.tk-check:hover { border-color: var(--ok); color: var(--ok); }
+.tk-check.on { background: var(--ok); border-color: var(--ok); color: #fff; }
+.tk-pri { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; color: var(--crit); background: var(--crit-bg); border-radius: 6px; padding: 1px 7px; }
+.tk-pri svg { width: 12px; height: 12px; }
+.tk-link { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; font-size: 11.5px; color: var(--accent); background: var(--accent-soft); border-radius: 6px; padding: 1px 7px; text-decoration: none; }
+.tk-link span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-link svg, .tk-due svg, .tk-n svg { width: 13px; height: 13px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+span.tk-link { color: var(--muted); background: var(--sunken); }
+a.tk-link:hover { text-decoration: underline; }
+.tk-link.big { font-size: 13px; padding: 6px 10px; border-radius: 8px; }
+.tk-title { font-weight: 600; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.tk-desc { font-size: 12.5px; color: var(--muted); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-inline-start: 28px; }
+.tk-col[data-tkcol="done"] .tk-title { text-decoration: line-through; color: var(--muted); font-weight: 500; }
+.tk-col[data-tkcol="done"] .tk-card { background: color-mix(in srgb, var(--surface) 70%, var(--sunken)); box-shadow: none; }
+.tk-meta { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: 12px; color: var(--muted); padding-top: 2px; }
+.tk-av { --h: 220; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; flex: none; font-size: 11px; font-weight: 700;
+  background: color-mix(in srgb, hsl(var(--h) 65% 55%) 22%, var(--surface)); color: color-mix(in srgb, hsl(var(--h) 60% 42%) 85%, var(--ink)); }
+.tk-av.none { background: var(--sunken); color: var(--muted); }
+.tk-av.big { width: 32px; height: 32px; font-size: 13px; }
+.tk-who { margin-inline-end: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 45%; }
+.tk-due { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 6px; background: var(--sunken); }
+.tk-due.soon { background: var(--urg-bg); color: var(--urg); font-weight: 600; }
+.tk-due.late { background: var(--crit-bg); color: var(--crit); font-weight: 600; }
+.tk-n { display: inline-flex; align-items: center; gap: 3px; }
+.tk-empty { color: var(--muted); font-size: 12.5px; text-align: center; padding: 26px 8px; border: 1.5px dashed color-mix(in srgb, var(--muted) 30%, transparent); border-radius: 10px; }
+.tk-add { display: flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--muted); text-align: start; padding: 8px 10px; border-radius: 10px; cursor: pointer; font: inherit; font-size: 13px; }
+.tk-add:hover { background: var(--surface); color: var(--accent); }
+.tk-more { align-self: center; }
+.tk-quick { background: var(--surface); border: 1.5px solid var(--accent); border-radius: 12px; padding: 8px; box-shadow: 0 4px 14px rgba(0, 0, 0, .08); }
+.tk-quick textarea { width: 100%; border: 0; resize: none; font: inherit; font-size: 14px; font-weight: 600; background: none; color: var(--ink); padding: 4px; outline: none; }
+.tk-quick-row { display: flex; gap: 6px; align-items: center; } .tk-quick-row > span { margin-inline-end: auto; }
+.tk-zero { text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 48px 20px; }
+.tk-zero > svg { width: 44px; height: 44px; color: var(--accent); stroke-width: 1.4; }
+.tk-zero h2 { margin: 10px 0 6px; } .tk-zero p { max-width: 440px; margin: 0 auto 16px; }
+.tk-zero .btn { display: inline-flex; align-items: center; gap: 6px; }
+/* task panel */
+.drawer.tk-drawer { width: min(940px, 100%); padding: 0; display: flex; flex-direction: column; }
+.tk-dtop { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 8px; padding: 12px 20px; background: var(--shell); border-bottom: 1px solid var(--line); }
+.tk-sp { flex: 1; }
+.tk-x { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; }
+.tk-x:hover { background: var(--sunken); color: var(--ink); }
+.tk-state { --c: #8a93a3; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 3px 10px; background: var(--sunken); color: var(--ink); }
+.tk-state i { width: 8px; height: 8px; border-radius: 2px; background: var(--c); }
+.tk-state.doing { --c: var(--urg); background: var(--urg-bg); color: var(--urg); } .tk-state.done { --c: var(--ok); background: color-mix(in srgb, var(--ok) 15%, var(--surface)); color: var(--ok); }
+.tk-saved { display: inline-flex; align-items: center; gap: 4px; }
+.tk-saved.flash { animation: tkflash 1.4s ease; }
+@keyframes tkflash { 0% { color: var(--ok); } 100% { color: var(--muted); } }
+.tk-dhead { padding: 16px 22px 12px; border-bottom: 1px solid var(--line); }
+.tk-dbody { display: grid; grid-template-columns: minmax(0, 1fr) 290px; flex: 1; }
+@media (max-width: 760px) { .tk-dbody { grid-template-columns: 1fr; } .tk-side { order: -1; border-inline-start: 0 !important; border-bottom: 1px solid var(--line); gap: 12px; } .tk-dhead { padding: 14px 16px 10px; } .tk-main { padding: 4px 16px 30px; } .tk-drawer .tk-title-in { font-size: 18px; } }
+.tk-main { padding: 4px 22px 40px; min-width: 0; }
+.tk-side { padding: 18px 18px 30px; border-inline-start: 1px solid var(--line); background: color-mix(in srgb, var(--shell) 60%, var(--bg)); display: flex; flex-direction: column; gap: 16px; }
+.tk-drawer .tk-title-in { display: block; width: calc(100% + 16px); border: 1px solid transparent; background: none; font: inherit; font-size: 21px; font-weight: 700; color: var(--ink); padding: 6px 8px; margin: 0 -8px; border-radius: 8px; line-height: 1.35; resize: none; overflow: hidden; field-sizing: content; min-height: 0; }
+.tk-drawer .tk-title-in:hover:not(:disabled) { background: var(--sunken); }
+.tk-drawer .tk-title-in:focus { outline: none; border-color: var(--accent); background: var(--surface); }
+.tk-drawer .tk-title-in:disabled { color: var(--ink); opacity: 1; }
+.tk-byline { margin: 4px 0 0; }
+.tk-sect { display: block; margin-top: 18px; }
+.tk-lbl { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 7px; text-transform: none; }
+.tk-lbl svg { width: 14px; height: 14px; }
+.tk-drawer textarea { width: 100%; resize: vertical; font: inherit; }
+.tk-sect textarea { min-height: 84px; line-height: 1.5; }
+.tk-f { display: block; }
+.tk-f select, .tk-f input[type="date"] { width: 100%; }
+.tk-f input.late { border-color: var(--crit); color: var(--crit); }
+.tk-stbtns { display: flex; flex-direction: column; gap: 4px; }
+.tk-stbtns button { --c: #8a93a3; display: flex; align-items: center; gap: 9px; text-align: start; border: 1px solid transparent; background: none; border-radius: 9px; padding: 7px 10px; cursor: pointer; font: inherit; font-size: 13.5px; color: var(--ink); }
+.tk-stbtns button i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); opacity: .55; }
+.tk-stbtns button.doing { --c: var(--urg); } .tk-stbtns button.done { --c: var(--ok); }
+.tk-stbtns button:hover:not(:disabled) { background: var(--sunken); }
+.tk-stbtns button[aria-pressed="true"] { background: var(--surface); border-color: var(--c); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .06); }
+.tk-stbtns button[aria-pressed="true"] i { opacity: 1; }
+.tk-stbtns button:disabled { cursor: default; }
+.tk-who-pick { display: flex; align-items: center; gap: 8px; }
+.tk-quickdue { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.tk-quickdue button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 2px 10px; font: inherit; font-size: 12px; cursor: pointer; color: var(--muted); }
+.tk-quickdue button:hover { border-color: var(--accent); color: var(--accent); }
+.tk-quickdue button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.tk-pri-seg { margin: 0; } .tk-pri-seg button.high[aria-pressed="true"] { color: var(--crit); }
+.tk-linkpick { display: flex; flex-direction: column; gap: 6px; }
+.tk-lkshow { margin-top: 8px; }
+.tk-create { display: flex; gap: 8px; margin-top: 6px; } .tk-create .btn.primary { flex: 1; }
+.tk-autonote { margin: auto 0 0; }
+.tk-notes { list-style: none; margin: 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.tk-notes li { display: flex; gap: 10px; align-items: flex-start; }
+.tk-notes li.sys { align-items: center; } .tk-notes li.sys .tk-av { width: 22px; height: 22px; font-size: 10px; margin-inline: 1px; }
+.tk-bubble { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; flex: 1; min-width: 0; }
+.tk-notes li.me .tk-bubble { background: var(--accent-soft); border-color: transparent; }
+.tk-bh { display: flex; gap: 8px; align-items: baseline; }
+.tk-bubble p { margin: 4px 0 0; overflow-wrap: anywhere; line-height: 1.5; }
+.tk-compose { display: flex; gap: 10px; align-items: flex-start; }
+.tk-cbox { flex: 1; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 6px; }
+.tk-cbox:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.tk-cbox textarea { border: 0; background: none; outline: none; padding: 4px 6px; min-height: 44px; }
+.tk-crow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px; }
+/* tasks card on PO, item and supplier pages */
+.tk-rows { list-style: none; margin: 0; padding: 4px 0; }
+.tk-rows li { display: flex; align-items: center; gap: 8px; padding: 8px 16px; cursor: pointer; border-top: 1px solid var(--line); font-size: 13px; }
+.tk-rows li:first-child { border-top: 0; }
+.tk-rows li:hover { background: var(--sunken); }
+.tk-rows li b { font-weight: 500; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tk-rows li.done b { text-decoration: line-through; color: var(--muted); }
+.tk-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: #8a93a3; }
+.tk-dot.doing { background: var(--urg); } .tk-dot.done { background: var(--ok); }
 
 </style>
 </head>
@@ -1331,10 +1485,12 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       { name: 'غرامات تأخير / أخرى · Detention / other', basis: 'container', cif: false, cur: 'SAR' }
     ]
   };
-  var NAV = [['home', 'الرئيسية', 'Home'], ['dashboard', 'لوحة المؤشرات', 'Dashboard'], ['seasons', 'المواسم', 'Seasons'], ['calendar', 'تقويم الطلبات', 'Order calendar'], ['plan', 'ماذا نشتري', 'What to buy'], ['orders', 'أوامر الشراء', 'Purchase orders'], ['transfers', 'توزيع المخزون', 'Stock transfers'], ['suppliers', 'الموردون', 'Suppliers'], ['finance', 'المالية', 'Finance'], ['unit-costs', 'التكلفة', 'Costs'], ['sales', 'المبيعات', 'Sales'], ['stock', 'المخزون', 'Stock'], ['packaging', 'التغليف والطبليات', 'Packaging & pallets'], ['setup', 'الإعداد', 'Setup']];
+  var NAV = [['home', 'الرئيسية', 'Home'], ['tasks', 'المهام', 'Tasks'], ['dashboard', 'لوحة المؤشرات', 'Dashboard'], ['seasons', 'المواسم', 'Seasons'], ['calendar', 'تقويم الطلبات', 'Order calendar'], ['plan', 'ماذا نشتري', 'What to buy'], ['orders', 'أوامر الشراء', 'Purchase orders'], ['transfers', 'توزيع المخزون', 'Stock transfers'], ['suppliers', 'الموردون', 'Suppliers'], ['finance', 'المالية', 'Finance'], ['unit-costs', 'التكلفة', 'Costs'], ['sales', 'المبيعات', 'Sales'], ['stock', 'المخزون', 'Stock'], ['packaging', 'التغليف والطبليات', 'Packaging & pallets'], ['setup', 'الإعداد', 'Setup']];
   var VIEWS = NAV;
   var ALIAS = { overview: ['home'], items: ['plan', 'planTab', 'items'], containers: ['plan', 'planTab', 'suppliers'], tracking: ['orders', 'ordTab', 'timeline'], shipments: ['orders', 'ordTab', 'list'], data: ['setup', 'setTab', 'data'], 'monthly-sales': ['sales'], rules: ['setup', 'setTab', 'rules'], payments: ['finance', 'finTab', 'payments'], cashflow: ['finance', 'finTab', 'cashflow'], budget: ['finance', 'finTab', 'budget'], 'sales-analysis': ['finance', 'finTab', 'salesan'], profit: ['finance', 'finTab', 'profit'] };
   var HELP = {
+    tasks: [['أنشئ مهمة وأسندها لشخص مع تاريخ استحقاق.', 'اسحب البطاقة بين الأعمدة أو افتحها لتغيير الحالة.', 'أضف تعليقاً لتسجيل المتابعة؛ يراه كل من يفتح المهمة.'],
+      ['Create a task and assign it to someone with a due date.', 'Drag a card between columns, or open it to change its status.', 'Add a comment to record follow-up; everyone who opens the task sees it.']],
     home: [['المسار في الأعلى يوضح أين يقف كل أمر شراء من الحاجة حتى الدفع.', 'ابدأ ببطاقات «ماذا أفعل الآن» وكل بطاقة تفتح مكان العمل.', 'الروتين الأسبوعي: حدّث المخزون والمبيعات، أنشئ الأوامر، ثم تابعها.'],
       ['The flow at the top shows where every PO stands, from need to payment.', 'Start with the "What to do now" cards; each opens the place to act.', 'Weekly routine: update stock and sales, create POs, then follow them.']],
     plan: [['كل مورد يحتاج طلباً يظهر مع حاوياته المقترحة.', 'اضغط «إنشاء أمر شراء» فتُنقل الكميات إلى مسودة جاهزة.', 'تبويب «كل الأصناف» يعرض حساب كل صنف بالتفصيل.'],
@@ -1360,7 +1516,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   };
   var S = {
     db: null, user: null, dl: null, canWrite: false, isAdmin: false, isOwner: false, platWrite: true, role: 'none', roles: {}, members: [], profiles: {}, nodb: false, slow: false, err: '',
-    loaded: { settings: false, skus: false, ships: false }, sdata: [],
+    loaded: { settings: false, skus: false, ships: false }, sdata: [], tasks: [], tnotes: [],
     settings: clone(DEF), skus: [], shipments: [],
     canApprove: false, uid: null, suppliers: [], supDrawer: null, planTab: 'suppliers', finTab: 'payments', ordTab: 'board', setTab: 'data', poTab: 'items', help: true,
     view: 'home', f: { q: '', sup: '*', st: '' }, shipFilter: 'all', trk: '', simple: true, simp: null,
@@ -1705,6 +1861,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   }
   var ICON = {
     home: '<path d="M3 9.5 10 3l7 6.5V17h-5v-5H8v5H3z"/>',
+    tasks: '<rect x="3" y="3" width="14" height="14" rx="2.5"/><path d="M6.5 7.5l1.5 1.5 3-3M6.5 13l1.5 1.5 3-3M13 8h1.5M13 13.5h1.5"/>',
     dashboard: '<rect x="3" y="3" width="6" height="8" rx="1.5"/><rect x="11" y="3" width="6" height="5" rx="1.5"/><rect x="3" y="13" width="6" height="4" rx="1.5"/><rect x="11" y="10" width="6" height="7" rx="1.5"/>',
     calendar: '<rect x="3" y="4.5" width="14" height="12.5" rx="2"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4"/><path d="M10 10.5v3l2 1.2"/>',
     seasons: '<rect x="3" y="4.5" width="14" height="12.5" rx="2"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4M7 12h2M11 12h2"/>',
@@ -1722,13 +1879,13 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     packaging: '<rect x="4" y="3" width="5" height="5"/><rect x="11" y="3" width="5" height="5"/><rect x="4" y="9.5" width="5" height="5"/><rect x="11" y="9.5" width="5" height="5"/><path d="M2.5 16.5h15M4 18.5v-2M10 18.5v-2M16 18.5v-2"/>',
     setup: '<circle cx="10" cy="10" r="2.5"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/>'
   };
-  var GROUPS = [[['نظرة عامة', 'Overview'], ['home', 'dashboard']], [['التخطيط', 'Planning'], ['plan', 'calendar', 'seasons', 'transfers']], [['المشتريات', 'Purchasing'], ['orders', 'suppliers', 'finance', 'unit-costs']], [['البيانات', 'Data'], ['sales', 'stock', 'packaging']], [['النظام', 'System'], ['setup']]];
+  var GROUPS = [[['نظرة عامة', 'Overview'], ['home', 'tasks', 'dashboard']], [['التخطيط', 'Planning'], ['plan', 'calendar', 'seasons', 'transfers']], [['المشتريات', 'Purchasing'], ['orders', 'suppliers', 'finance', 'unit-costs']], [['البيانات', 'Data'], ['sales', 'stock', 'packaging']], [['النظام', 'System'], ['setup']]];
   function renderRail() {
     var td = E.dayNum(todayIso());
     var late = S.shipments.filter(function (s) { return onOrder(s) && s.eta && E.dayNum(s.eta) < td; }).length;
     var pend = S.shipments.filter(function (s) { return stOf(s) === 'pending'; }).length;
     var need = D.plan.suppliers.filter(function (p) { return p.units > 0; }).length;
-    var counts = { plan: need || '', orders: (pend + late) || '' }, by = {};
+    var counts = { plan: need || '', orders: (pend + late) || '', tasks: tkMine().length || '' }, by = {};
     NAV.forEach(function (v) { by[v[0]] = v; });
     $('#nav').innerHTML = GROUPS.map(function (g) {
       var ids = g[1].filter(function (id) { return !S.roleKnown || canSee(id); }); if (!ids.length) return '';
@@ -2475,9 +2632,238 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     });
     return a;
   }
+  /* ---------- Tasks (owner 2026-12-15): a simple board like Trello. Admin and purchasing manager create and assign;
+     everyone with a role sees all tasks, moves the ones they work on and adds comments. Comments are their own docs
+     (taskNotes) so two people commenting at once never overwrite each other. The database enforces the same rules.
+     A task can be linked to a PO, item or supplier (lk {k: po|sku|sup, id}); that page then lists its tasks (owner 2026-12-15). */
+  var TK_COLS = [['todo', 'للتنفيذ', 'To do'], ['doing', 'قيد التنفيذ', 'In progress'], ['done', 'تم', 'Done']];
+  var TK_KIND = { po: ['أمر شراء', 'PO'], sku: ['صنف', 'Item'], sup: ['مورد', 'Supplier'] };
+  var TK_SVG = function (p) { return '<svg viewBox="0 0 20 20" aria-hidden="true">' + p + '</svg>'; };
+  var TK_IC = {
+    cal: '<rect x="3" y="4.5" width="14" height="12.5" rx="2"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4"/>',
+    msg: '<path d="M4 4h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H9l-4 3v-3H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/>',
+    chk: '<path d="M5.5 10.5l3 3 6-7"/>',
+    x: '<path d="M5 5l10 10M15 5 5 15"/>',
+    flag: '<path d="M5 17V3.5M5 4h9l-2 3.5 2 3.5H5"/>',
+    user: '<circle cx="10" cy="7" r="3.2"/><path d="M3.5 17c.6-3.2 3.3-5 6.5-5s5.9 1.8 6.5 5"/>',
+    link: '<path d="M8.5 11.5a3 3 0 0 0 4.2 0l2.6-2.6a3 3 0 0 0-4.2-4.2l-1 1M11.5 8.5a3 3 0 0 0-4.2 0l-2.6 2.6a3 3 0 0 0 4.2 4.2l1-1"/>',
+    plus: '<path d="M10 4v12M4 10h12"/>',
+    empty: '<rect x="3" y="3" width="14" height="14" rx="2.5"/><path d="M6.5 7.5l1.5 1.5 3-3M6.5 13l1.5 1.5 3-3M13 8h1.5M13 13.5h1.5"/>'
+  };
+  function tkState() { return S.tkf || (S.tkf = { who: S.role === 'admin' ? 'all' : 'me', q: '', doneAll: false, chip: '', col: 'todo', quick: false, qt: '' }); }
+  function tkName(id) { if (!id) return L('غير مُسند', 'Unassigned'); var p = S.profiles[id] || {}; return p.name || (p.email ? String(p.email).split('@')[0] : '') || (id === S.uid && S.me && S.me.name) || L('مستخدم', 'User'); }
+  function tkAv(id, big) {
+    var h = 0, s = String(id || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
+    return '<span class="tk-av' + (big ? ' big' : '') + (id ? '' : ' none') + '" style="--h:' + h + '" title="' + esc(tkName(id)) + '">' + esc(id ? (String(tkName(id)).trim().slice(0, 1).toUpperCase() || '?') : '?') + '</span>';
+  }
+  function tkPeople() {
+    var seen = {}, out = [];
+    S.members.concat(S.uid ? [{ id: S.uid }] : []).forEach(function (m) { if (!m.id || seen[m.id]) return; seen[m.id] = 1; out.push({ id: m.id, name: tkName(m.id), role: S.roles[m.id] || (m.id === S.uid ? S.role : 'none') }); });
+    return out.sort(function (a, b) { return a.name.localeCompare(b.name); });
+  }
+  function tkCanEdit() { return S.canWrite; }                                          // create, assign, edit, delete (delete: admin)
+  function tkCanWork() { return S.canWrite || (S.platWrite && S.role === 'operations'); } // move, tick done and comment
+  function tkNotes(id) { return (S.tnotes || []).filter(function (n) { return n.task === id; }).sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); }); }
+  function tkById(id) { return (S.tasks || []).filter(function (t) { return t.id === id; })[0]; }
+  function tkDays(iso) { return E.dayNum(iso) - E.dayNum(todayIso()); }
+  function tkFmtDate(iso) {
+    if (!iso) return ''; var d = tkDays(iso);
+    if (d === 0) return L('اليوم', 'Today'); if (d === 1) return L('غداً', 'Tomorrow'); if (d === -1) return L('أمس', 'Yesterday');
+    var m = +String(iso).slice(5, 7), day = +String(iso).slice(8, 10), MO = L('يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر', 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec').split(' ');
+    return day + ' ' + (MO[m - 1] || '') + (String(iso).slice(0, 4) !== todayIso().slice(0, 4) ? ' ' + String(iso).slice(0, 4) : '');
+  }
+  function tkDueInfo(t) {
+    if (!t.due) return null; var d = tkDays(t.due);
+    if (t.status === 'done') return { c: '', t: tkFmtDate(t.due) };
+    return { c: d < 0 ? 'late' : d <= 1 ? 'soon' : '', t: d < 0 ? L('متأخرة ' + (-d) + ' يوم', (-d) + (d === -1 ? ' day late' : ' days late')) : tkFmtDate(t.due) };
+  }
+  function tkDue(t) { var x = tkDueInfo(t); return x ? '<span class="tk-due ' + x.c + '">' + TK_SVG(TK_IC.cal) + esc(x.t) + '</span>' : ''; }
+  function tkIsLate(t) { return t.status !== 'done' && t.due && tkDays(t.due) < 0; }
+  function tkMine() { return (S.tasks || []).filter(function (t) { return t.to === S.uid && t.status !== 'done'; }); }
+  function tkAgo(iso) {
+    if (!iso) return ''; var ms = Date.now() - new Date(iso).getTime(); if (!(ms >= 0)) return String(iso).slice(0, 10);
+    var m = Math.floor(ms / 60000), h = Math.floor(m / 60), d = Math.floor(h / 24);
+    return m < 1 ? L('الآن', 'just now') : m < 60 ? L('قبل ' + m + ' د', m + ' min ago') : h < 24 ? L('قبل ' + h + ' س', h + ' h ago') : d < 7 ? L('قبل ' + d + ' يوم', d + (d === 1 ? ' day ago' : ' days ago')) : tkFmtDate(String(iso).slice(0, 10));
+  }
+  // linked record: label, and whether this user can open it
+  function tkLink(lk) {
+    if (!lk || !lk.k || !lk.id) return null;
+    if (lk.k === 'po') { var x = S.shipments.filter(function (s) { return s.id === lk.id; })[0]; return { k: 'po', id: lk.id, t: x ? (x.no || L('أمر بلا رقم', 'PO without no.')) + ' · ' + (x.supplier || '') : (lk.t || L('أمر محذوف', 'Deleted PO')), ok: !!x && canSee('orders') }; }
+    if (lk.k === 'sku') { var k = D.skuBy[lk.id]; return { k: 'sku', id: lk.id, t: lk.id + (k && k.name ? ' · ' + k.name : ''), ok: !!k && canSee('plan') }; }
+    if (lk.k === 'sup') return { k: 'sup', id: lk.id, t: lk.id, ok: canSee('suppliers') };
+    return null;
+  }
+  function tkLinkChip(lk, cls) {
+    var x = tkLink(lk); if (!x) return '';
+    var ic = { po: '<rect x="4" y="3" width="12" height="14" rx="2"/><path d="M7 7h6M7 10h6M7 13h4"/>', sku: '<path d="M3 6.5 10 3l7 3.5v7L10 17l-7-3.5z"/><path d="M3 6.5 10 10l7-3.5M10 10v7"/>', sup: '<circle cx="7.5" cy="7" r="3"/><path d="M2 17c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/>' }[x.k];
+    var inner = TK_SVG(ic) + '<span>' + esc(x.t) + '</span>';
+    return x.ok ? '<a href="#" class="tk-link ' + (cls || '') + '" data-act="tk-go" data-k="' + x.k + '" data-v="' + esc(x.id) + '" title="' + L('فتح ', 'Open ') + L(TK_KIND[x.k][0], TK_KIND[x.k][1]) + '">' + inner + '</a>' : '<span class="tk-link ' + (cls || '') + '">' + inner + '</span>';
+  }
+  function tkCheck(t) {
+    var done = t.status === 'done';
+    if (!tkCanWork()) return '<span class="tk-check' + (done ? ' on' : '') + '" aria-hidden="true">' + TK_SVG(TK_IC.chk) + '</span>';
+    return '<button type="button" class="tk-check' + (done ? ' on' : '') + '" data-act="tk-check" data-v="' + esc(t.id) + '" title="' + (done ? L('إعادة فتح المهمة', 'Reopen task') : L('تحديد كمنجزة', 'Mark as done')) + '" aria-label="' + (done ? L('إعادة فتح المهمة', 'Reopen task') : L('تحديد كمنجزة', 'Mark as done')) + '">' + TK_SVG(TK_IC.chk) + '</button>';
+  }
+  function tkCard(t) {
+    var n = tkNotes(t.id).length, drag = tkCanWork() ? ' draggable="true"' : '';
+    return '<div role="button" tabindex="0" class="tk-card' + (t.pri === 'high' && t.status !== 'done' ? ' high' : '') + (tkIsLate(t) ? ' late' : '') + '" data-act="tk-open" data-v="' + esc(t.id) + '" data-tk-id="' + esc(t.id) + '"' + drag + '>' +
+      ((t.pri === 'high' && t.status !== 'done') || t.lk || t.ref ? '<div class="tk-top">' + (t.pri === 'high' && t.status !== 'done' ? '<span class="tk-pri">' + TK_SVG(TK_IC.flag) + L('عاجل', 'Urgent') + '</span>' : '') + (t.lk ? tkLinkChip(t.lk) : t.ref ? '<span class="tk-link"><span>' + esc(t.ref) + '</span></span>' : '') + '</div>' : '') +
+      '<div class="tk-head">' + tkCheck(t) + '<b class="tk-title">' + esc(t.title) + '</b></div>' + (t.note ? '<span class="tk-desc">' + esc(String(t.note).slice(0, 160)) + '</span>' : '') +
+      '<div class="tk-meta">' + tkAv(t.to) + '<span class="tk-who">' + esc(tkName(t.to)) + '</span>' + tkDue(t) +
+      (n ? '<span class="tk-n" title="' + L('تعليقات', 'Comments') + '">' + TK_SVG(TK_IC.msg) + n + '</span>' : '') + '</div></div>';
+  }
+  var TK_CHIPS = [
+    ['mine', 'مهامي المفتوحة', 'My open tasks', function (t) { return t.to === S.uid && t.status !== 'done'; }],
+    ['late', 'متأخرة', 'Overdue', function (t) { return tkIsLate(t); }],
+    ['today', 'مستحقة اليوم', 'Due today', function (t) { return t.status !== 'done' && t.due && tkDays(t.due) === 0; }],
+    ['high', 'عاجلة', 'Urgent', function (t) { return t.status !== 'done' && t.pri === 'high'; }]];
+  VIEW.tasks = function () {
+    var st = tkState(), all = S.tasks || [], ppl = tkPeople(), q = String(st.q || '').trim().toLowerCase();
+    var chip = TK_CHIPS.filter(function (c) { return c[0] === st.chip; })[0];
+    var scope = all.filter(function (t) { return st.who === 'me' ? (t.to === S.uid || t.by === S.uid) : st.who === 'all' ? true : t.to === st.who; });
+    var list = scope.filter(function (t) {
+      if (chip && !chip[3](t)) return false;
+      if (!q) return true; var x = tkLink(t.lk); return [t.title, t.note, t.ref, x && x.t, tkName(t.to)].join(' ').toLowerCase().indexOf(q) >= 0;
+    });
+    var h = '<div class="head tk-pagehead"><div><h1>' + L('المهام والمتابعة', 'Tasks & follow-up') + '</h1><p>' + L('كل ما يحتاج متابعة في مكان واحد: من المسؤول، متى، وما الذي تم.', 'Everything that needs following up in one place: who, by when, and what is done.') + '</p></div><div class="actions">' +
+      (tkCanEdit() ? '<button class="btn primary" data-act="tk-new">' + TK_SVG(TK_IC.plus) + L('مهمة جديدة', 'New task') + '</button>' : '') + '</div></div>';
+    if (!all.length) {
+      return h + '<div class="tk-zero">' + TK_SVG(TK_IC.empty) + '<h2>' + L('لا توجد مهام بعد', 'No tasks yet') + '</h2><p class="muted">' + (tkCanEdit() ? L('أنشئ أول مهمة وأسندها لأحد الفريق. يمكن ربطها بأمر شراء أو صنف أو مورد.', 'Create the first task and assign it to someone on the team. You can link it to a PO, item or supplier.') : L('عندما تُسند إليك مهمة ستظهر هنا.', 'When a task is assigned to you it will show here.')) + '</p>' +
+        (tkCanEdit() ? '<button class="btn primary" data-act="tk-new">' + TK_SVG(TK_IC.plus) + L('إنشاء أول مهمة', 'Create the first task') + '</button>' : '') + '</div>';
+    }
+    h += '<div class="tk-stats">' + TK_CHIPS.map(function (c) {
+      var n = scope.filter(c[3]).length, on = st.chip === c[0];
+      return '<button type="button" class="tk-stat ' + c[0] + (n ? ' has' : '') + '" data-act="tk-chip" data-v="' + c[0] + '" aria-pressed="' + on + '"><span class="v num">' + n + '</span><span class="k">' + L(c[1], c[2]) + '</span></button>';
+    }).join('') + '</div>';
+    var isP = st.who !== 'me' && st.who !== 'all';
+    h += '<div class="tk-bar"><div class="seg tk-scope"><button type="button" data-act="tk-who" data-v="me" aria-pressed="' + (st.who === 'me') + '">' + L('مهامي', 'My tasks') + '</button><button type="button" data-act="tk-who" data-v="all" aria-pressed="' + (st.who === 'all') + '">' + L('كل المهام', 'All tasks') + '</button></div>' +
+      '<select id="tk-who" data-tkf="who" class="' + (isP ? 'on' : '') + '" aria-label="' + L('مهام شخص', 'Person') + '"><option value="">' + L('حسب الشخص…', 'By person…') + '</option>' +
+      ppl.map(function (p) { return '<option value="' + esc(p.id) + '"' + (st.who === p.id ? ' selected' : '') + '>' + esc(p.name) + ' · ' + roleName(p.role) + '</option>'; }).join('') + '</select>' +
+      '<label class="tk-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="m13 13 4 4"/></svg><input type="search" id="tk-q" data-tkf="q" value="' + esc(st.q || '') + '" placeholder="' + L('ابحث في المهام', 'Search tasks') + '"></label>' +
+      (chip || q || isP ? '<button type="button" class="tk-clear" data-act="tk-clear">' + TK_SVG(TK_IC.x) + L('مسح الفلاتر', 'Clear filters') + '</button>' : '') + '</div>';
+    var cols = TK_COLS.map(function (c) { return { c: c, items: list.filter(function (t) { return (t.status || 'todo') === c[0]; }) }; });
+    h += '<div class="seg tk-tabs" role="tablist">' + cols.map(function (x) { return '<button type="button" role="tab" data-act="tk-col" data-v="' + x.c[0] + '" aria-pressed="' + (st.col === x.c[0]) + '">' + L(x.c[1], x.c[2]) + ' <span class="num">' + x.items.length + '</span></button>'; }).join('') + '</div>';
+    h += '<div class="tk-board">' + cols.map(function (x) {
+      var c = x.c, items = x.items.slice();
+      if (c[0] === 'done') items.sort(function (a, b) { return String(b.doneAt || '').localeCompare(String(a.doneAt || '')); });
+      else items.sort(function (a, b) { return (a.pri === 'high' ? 0 : 1) - (b.pri === 'high' ? 0 : 1) || String(a.due || '9999').localeCompare(String(b.due || '9999')) || String(a.at).localeCompare(String(b.at)); });
+      var total = items.length, more = c[0] === 'done' && !st.doneAll && total > 12 ? total - 12 : 0; if (more) items = items.slice(0, 12);
+      var quick = c[0] === 'todo' && tkCanEdit();
+      return '<section class="tk-col' + (st.col === c[0] ? ' cur' : '') + '" data-tkcol="' + c[0] + '"><header><i></i><b>' + L(c[1], c[2]) + '</b><span class="count num">' + total + '</span>' +
+        (quick && !st.quick ? '<button type="button" class="tk-hadd" data-act="tk-quick" title="' + L('إضافة مهمة', 'Add a task') + '" aria-label="' + L('إضافة مهمة', 'Add a task') + '">' + TK_SVG(TK_IC.plus) + '</button>' : '') + '</header><div class="tk-list">' +
+        (quick && st.quick ? '<div class="tk-quick"><textarea id="tk-quick" rows="2" maxlength="160" placeholder="' + L('عنوان المهمة… ثم Enter', 'Task title… then Enter') + '">' + esc(st.qt || '') + '</textarea><div class="tk-quick-row"><span class="muted small">' + L('تُسند إلى ', 'Assigned to ') + '<b>' + esc(tkName(isP ? st.who : S.uid)) + '</b></span><button type="button" class="btn sm" data-act="tk-quick-x">' + L('إلغاء', 'Cancel') + '</button><button type="button" class="btn sm primary" data-act="tk-quick-add">' + L('إضافة', 'Add') + '</button></div></div>' : '') +
+        items.map(tkCard).join('') + (total || (quick && st.quick) ? '' : '<div class="tk-empty">' + (q || chip ? L('لا نتائج', 'No results') : c[0] === 'todo' ? L('لا شيء للتنفيذ 🎉', 'Nothing to do 🎉') : c[0] === 'doing' ? L('اسحب بطاقة إلى هنا عند البدء بها', 'Drag a card here when you start it') : L('المهام المنجزة تظهر هنا', 'Finished tasks show here')) + '</div>') +
+        (more ? '<button class="btn sm tk-more" data-act="tk-done-all">' + L('عرض ' + more + ' أخرى', 'Show ' + more + ' more') + '</button>' : '') +
+        (quick && !st.quick ? '<button type="button" class="tk-add" data-act="tk-quick">' + TK_SVG(TK_IC.plus) + L('إضافة مهمة', 'Add a task') + '</button>' : '') + '</div></section>';
+    }).join('') + '</div>';
+    return h;
+  };
+  // "Tasks" card on a PO, item or supplier page
+  function tkRelated(k, id) {
+    if (!id || !canSee('tasks')) return '';
+    var list = (S.tasks || []).filter(function (t) { return t.lk && t.lk.k === k && t.lk.id === id; }).sort(function (a, b) { return ((a.status === 'done') - (b.status === 'done')) || String(a.due || '9999').localeCompare(String(b.due || '9999')); });
+    var open = list.filter(function (t) { return t.status !== 'done'; }).length;
+    return '<div class="card tk-rel"><header><h2>' + L('المهام', 'Tasks') + ' <span class="muted num">' + (open ? open + L(' مفتوحة', ' open') : '') + '</span></h2>' +
+      (tkCanEdit() ? '<div class="actions"><button class="btn sm" data-act="tk-new-for" data-k="' + k + '" data-v="' + esc(id) + '">' + L('+ مهمة', '+ Task') + '</button></div>' : '') + '</header>' +
+      (list.length ? '<ul class="tk-rows">' + list.map(function (t) {
+        var s = t.status || 'todo';
+        return '<li data-act="tk-open" data-v="' + esc(t.id) + '" role="button" tabindex="0" class="' + s + '"><span class="tk-dot ' + s + '" title="' + esc(L(TK_COLS.filter(function (c) { return c[0] === s; })[0][1], TK_COLS.filter(function (c) { return c[0] === s; })[0][2])) + '"></span><b>' + esc(t.title) + '</b>' + (t.pri === 'high' && s !== 'done' ? '<span class="tk-pri">' + L('عاجل', 'Urgent') + '</span>' : '') + tkDue(t) + tkAv(t.to) + '</li>';
+      }).join('') + '</ul>' : '<div class="body muted small">' + L('لا مهام مرتبطة بعد.', 'No linked tasks yet.') + '</div>') + '</div>';
+  }
+  function tkLinkOpts(k, cur) {
+    var o = [];
+    if (k === 'po') o = S.shipments.slice().sort(function (a, b) { return String(b.orderDate || b.eta || '').localeCompare(String(a.orderDate || a.eta || '')); }).map(function (s) { return [s.id, (s.no || L('بلا رقم', 'no number')) + ' · ' + (s.supplier || '') + ' · ' + SHIP_ST[stOf(s)]]; });
+    if (k === 'sku') o = S.skus.slice().sort(function (a, b) { return String(a.code).localeCompare(String(b.code), undefined, { numeric: true }); }).map(function (s) { return [String(s.code), s.code + ' · ' + (s.name || '')]; });
+    if (k === 'sup') o = supNames().map(function (n) { return [n, n]; });
+    return '<option value="">' + L('— اختر —', '— Choose —') + '</option>' + o.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (x[0] === cur ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('');
+  }
+  function tkStLabel(s) { var c = TK_COLS.filter(function (x) { return x[0] === s; })[0] || TK_COLS[0]; return L(c[1], c[2]); }
+  function tkDrawer() {
+    var x = S.taskDrawer, d = x.d, ed = tkCanEdit(), ro = ed ? '' : ' disabled', isNew = x.isNew, cur = isNew ? null : tkById(x.id);
+    if (!isNew && !cur) return '';
+    var s = cur ? (cur.status || 'todo') : 'todo', addDays = function (n) { var t = new Date(todayIso() + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+    var h = '<div class="drawer-back" data-act="tk-close-bg"><div class="drawer tk-drawer" role="dialog" aria-label="' + L('مهمة', 'Task') + '">';
+    // top bar
+    h += '<div class="tk-dtop">' + (isNew ? '<b>' + L('مهمة جديدة', 'New task') + '</b>' : '<span class="tk-state ' + s + '"><i></i>' + tkStLabel(s) + '</span>' + (cur.pri === 'high' && s !== 'done' ? '<span class="tk-pri">' + TK_SVG(TK_IC.flag) + L('عاجل', 'Urgent') + '</span>' : '') +
+      '<span id="tk-saved" class="tk-saved muted small">' + (x.saved ? TK_SVG(TK_IC.chk) + L('تم الحفظ', 'Saved') : '') + '</span>') +
+      '<span class="tk-sp"></span>' + (S.isAdmin && !isNew ? '<button class="btn sm danger" data-act="tk-del">' + L('حذف', 'Delete') + '</button>' : '') +
+      '<button class="tk-x" data-act="tk-close" title="' + L('إغلاق', 'Close') + '" aria-label="' + L('إغلاق', 'Close') + '">' + TK_SVG(TK_IC.x) + '</button></div>';
+    h += '<div class="tk-dhead"><textarea id="tk-title" class="tk-title-in" data-tk="title" rows="1" maxlength="160"' + ro + ' placeholder="' + L('ما المطلوب؟ مثال: متابعة دفع الجمرك مع المخلّص', 'What needs doing? e.g. Follow up duty payment with the clearing agent') + '">' + esc(d.title || '') + '</textarea>';
+    if (!isNew) h += '<p class="tk-byline muted small">' + (cur.by ? L('أنشأها ', 'Created by ') + '<b>' + esc(tkName(cur.by)) + '</b> · ' : L('أُنشئت ', 'Created ')) + esc(tkAgo(cur.at)) + (s === 'done' && cur.doneAt ? ' · ' + L('أُنجزت ', 'done ') + esc(tkAgo(cur.doneAt)) + (cur.doneBy ? L(' بواسطة ', ' by ') + esc(tkName(cur.doneBy)) : '') : '') + '</p>';
+    h += '</div><div class="tk-dbody"><div class="tk-main">';
+    h += '<label class="tk-sect"><span class="tk-lbl">' + L('الوصف', 'Description') + '</span><textarea id="tk-note-d" data-tk="note" rows="4"' + ro + ' placeholder="' + (ed ? L('أضف تفاصيل: ماذا يجب فعله بالضبط، ومع من…', 'Add details: what exactly needs doing, and with whom…') : '') + '">' + esc(d.note || '') + '</textarea></label>';
+    if (!isNew && !cur.lk && cur.ref) h += '<p class="muted small">' + L('مرجع قديم: ', 'Old reference: ') + esc(cur.ref) + '</p>';
+    if (!isNew) {
+      var notes = tkNotes(cur.id);
+      h += '<div class="tk-sect"><span class="tk-lbl">' + L('النشاط والتعليقات', 'Activity & comments') + ' <span class="muted num">' + notes.length + '</span></span>' +
+        '<ol class="tk-notes"><li class="sys">' + tkAv(cur.by) + '<span class="muted small">' + (cur.by ? '<b>' + esc(tkName(cur.by)) + '</b> ' : '') + L('أنشأ المهمة', 'created the task') + ' · ' + esc(tkAgo(cur.at)) + '</span></li>' +
+        notes.map(function (n) { var me = n.by === S.uid; return '<li class="' + (me ? 'me' : '') + '">' + tkAv(n.by) + '<div class="tk-bubble"><div class="tk-bh"><b>' + esc(tkName(n.by)) + '</b><span class="muted small" title="' + esc(String(n.at || '').replace('T', ' ').slice(0, 16)) + '">' + esc(tkAgo(n.at)) + '</span></div><p>' + esc(n.t).replace(/\n/g, '<br>') + '</p></div></li>'; }).join('') +
+        (s === 'done' && cur.doneAt ? '<li class="sys done">' + tkAv(cur.doneBy) + '<span class="muted small">' + (cur.doneBy ? '<b>' + esc(tkName(cur.doneBy)) + '</b> ' : '') + L('أنجز المهمة', 'marked the task done') + ' · ' + esc(tkAgo(cur.doneAt)) + '</span></li>' : '') + '</ol>' +
+        (tkCanWork() ? '<div class="tk-compose">' + tkAv(S.uid) + '<div class="tk-cbox"><textarea id="tk-comment" data-tk="c" rows="2" maxlength="2000" placeholder="' + L('اكتب تحديثاً أو سؤالاً…', 'Write an update or a question…') + '">' + esc(d.c || '') + '</textarea><div class="tk-crow"><span class="muted small">' + L('Ctrl + Enter للإرسال', 'Ctrl + Enter to post') + '</span><button class="btn sm primary" data-act="tk-comment">' + L('إرسال', 'Post') + '</button></div></div></div>' : '') + '</div>';
+    }
+    h += '</div><aside class="tk-side">';
+    if (!isNew) h += '<div class="tk-f"><span class="tk-lbl">' + L('الحالة', 'Status') + '</span><div class="tk-stbtns">' + TK_COLS.map(function (c) { return '<button type="button" class="' + c[0] + '" data-act="tk-status" data-v="' + c[0] + '" aria-pressed="' + (s === c[0]) + '"' + (tkCanWork() ? '' : ' disabled') + '><i></i>' + L(c[1], c[2]) + '</button>'; }).join('') + '</div></div>';
+    h += '<label class="tk-f"><span class="tk-lbl">' + TK_SVG(TK_IC.user) + L('مُسندة إلى', 'Assigned to') + '</span><div class="tk-who-pick">' + tkAv(d.to) + '<select id="tk-to" data-tk="to"' + ro + '><option value="">' + L('— اختر —', '— Choose —') + '</option>' + tkPeople().map(function (p) { return '<option value="' + esc(p.id) + '"' + (d.to === p.id ? ' selected' : '') + '>' + esc(p.name) + ' · ' + roleName(p.role) + '</option>'; }).join('') + '</select></div></label>';
+    var di = d.due ? tkDays(d.due) : null;
+    h += '<div class="tk-f"><span class="tk-lbl">' + TK_SVG(TK_IC.cal) + L('تاريخ الاستحقاق', 'Due date') + '</span><input type="date" id="tk-due" data-tk="due" value="' + esc(d.due || '') + '"' + ro + (d.due && s !== 'done' && di < 0 ? ' class="late"' : '') + '>' +
+      (ed ? '<div class="tk-quickdue">' + [[0, 'اليوم', 'Today'], [1, 'غداً', 'Tomorrow'], [7, 'بعد أسبوع', 'In a week']].map(function (q) { var v = addDays(q[0]); return '<button type="button" data-act="tk-due" data-v="' + v + '" aria-pressed="' + (d.due === v) + '">' + L(q[1], q[2]) + '</button>'; }).join('') + (d.due ? '<button type="button" data-act="tk-due" data-v="">' + L('بدون', 'None') + '</button>' : '') + '</div>' : '') + '</div>';
+    h += '<div class="tk-f"><span class="tk-lbl">' + TK_SVG(TK_IC.flag) + L('الأولوية', 'Priority') + '</span><div class="seg tk-pri-seg"><button type="button" data-act="tk-pri" data-v="normal" aria-pressed="' + (d.pri !== 'high') + '"' + ro + '>' + L('عادية', 'Normal') + '</button><button type="button" class="high" data-act="tk-pri" data-v="high" aria-pressed="' + (d.pri === 'high') + '"' + ro + '>' + L('عاجلة', 'Urgent') + '</button></div></div>';
+    h += '<div class="tk-f"><span class="tk-lbl">' + TK_SVG(TK_IC.link) + L('مرتبطة بـ', 'Linked to') + '</span>' +
+      (ed ? '<div class="tk-linkpick"><select id="tk-lkk" data-tk="lkk"><option value="">' + L('لا شيء', 'Nothing') + '</option>' + ['po', 'sku', 'sup'].map(function (k) { return '<option value="' + k + '"' + (d.lkk === k ? ' selected' : '') + '>' + L(TK_KIND[k][0], TK_KIND[k][1]) + '</option>'; }).join('') + '</select>' +
+        (d.lkk ? '<select id="tk-lkid" data-tk="lkid">' + tkLinkOpts(d.lkk, d.lkid) + '</select>' : '') + '</div>' : '') +
+      (d.lkk && d.lkid ? '<div class="tk-lkshow">' + tkLinkChip({ k: d.lkk, id: d.lkid }, 'big') + '</div>' : (ed ? '' : '<span class="muted small">' + L('لا شيء', 'Nothing') + '</span>')) + '</div>';
+    if (isNew) h += '<div class="tk-create"><button class="btn primary" data-act="tk-save">' + L('إنشاء المهمة', 'Create task') + '</button><button class="btn" data-act="tk-close">' + L('إلغاء', 'Cancel') + '</button></div>';
+    else if (ed) h += '<p class="muted small tk-autonote">' + L('التغييرات تُحفظ تلقائياً.', 'Changes save automatically.') + '</p>';
+    return h + '</aside></div></div></div>';
+  }
+  function tkGrow() { var t = $('#tk-title'); if (!t || (window.CSS && CSS.supports && CSS.supports('field-sizing', 'content'))) return; t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
+  window.addEventListener('resize', function () { if (S.taskDrawer) tkGrow(); });
+  function tkOpen(id, lk, back) {
+    var t = id ? tkById(id) : null, st = tkState();
+    S.drawer = null; S.supDrawer = null;
+    S.taskDrawer = t ? { id: t.id, back: back, d: { title: t.title, note: t.note, to: t.to, due: t.due, pri: t.pri, lkk: t.lk ? t.lk.k : '', lkid: t.lk ? t.lk.id : '', c: '' } }
+      : { isNew: true, back: back, d: { title: '', note: '', to: st.who !== 'me' && st.who !== 'all' ? st.who : '', due: '', pri: 'normal', lkk: lk ? lk.k : '', lkid: lk ? lk.id : '', c: '' } };
+    renderDrawer();
+  }
+  function tkBack() {   // after closing a task opened from an item or supplier panel, show that panel again
+    var b = S.taskDrawer && S.taskDrawer.back; S.taskDrawer = null; renderDrawer();
+    if (b && b.k === 'sku' && D.skuBy[b.id]) openSku(b.id);
+    if (b && b.k === 'sup') ACT['open-sup']({ dataset: { v: b.id } });
+  }
+  function tkSetStatus(id, v) {
+    var t = tkById(id); if (!t || (t.status || 'todo') === v || !tkCanWork()) return;
+    var p = { status: v, doneAt: v === 'done' ? new Date().toISOString() : '', doneBy: v === 'done' ? (S.uid || '') : '' }, c = TK_COLS.filter(function (x) { return x[0] === v; })[0];
+    write(function () { return S.db.doc('tasks/' + id).update(p); }).then(function () { toast(v === 'done' ? L('أحسنت! أُنجزت المهمة', 'Nice! Task done') : L('نُقلت المهمة إلى «' + c[1] + '»', 'Task moved to "' + c[2] + '"')); }).catch(fail);
+  }
+  // existing task: save one change straight away (no Save button)
+  function tkAutoSave(field) {
+    var x = S.taskDrawer, d = x && x.d; if (!d || x.isNew || !tkCanEdit()) return;
+    var cur = tkById(x.id); if (!cur) return;
+    var p = {};
+    if (field === 'title') { var tt = String(d.title || '').trim(); if (!tt) { toast(L('عنوان المهمة لا يمكن أن يكون فارغاً.', 'The task title cannot be empty.')); d.title = cur.title; renderDrawer(); return; } if (tt === cur.title) return; p.title = tt; }
+    else if (field === 'note') { var nt = String(d.note || '').trim(); if (nt === String(cur.note || '')) return; p.note = nt; }
+    else if (field === 'to') { if (!d.to) { toast(L('اختر الشخص المسؤول عن المهمة.', 'Choose who the task is assigned to.')); d.to = cur.to; renderDrawer(); return; } p.to = d.to; }
+    else if (field === 'due') p.due = /^\d{4}-\d\d-\d\d$/.test(d.due || '') ? d.due : '';
+    else if (field === 'pri') p.pri = d.pri === 'high' ? 'high' : 'normal';
+    else if (field === 'lk') { if (d.lkk && !d.lkid) return; p.lk = d.lkk && d.lkid ? { k: d.lkk, id: d.lkid } : null; }
+    else return;
+    write(function () { return S.db.doc('tasks/' + x.id).update(p); }).then(function () {
+      if (S.taskDrawer && S.taskDrawer.id === x.id) { S.taskDrawer.saved = Date.now(); var sv = $('#tk-saved'); if (sv) { sv.innerHTML = TK_SVG(TK_IC.chk) + L('تم الحفظ', 'Saved'); sv.classList.remove('flash'); void sv.offsetWidth; sv.classList.add('flash'); } }
+      if (field === 'to') toast(L('أُسندت المهمة إلى ', 'Task assigned to ') + tkName(p.to));
+    }).catch(fail);
+  }
+  function tkQuickAdd() {
+    var st = tkState(), ta = $('#tk-quick'), title = String(ta ? ta.value : st.qt || '').trim(); if (!tkCanEdit()) return;
+    if (!title) { if (ta) ta.focus(); return; }
+    var to = st.who !== 'me' && st.who !== 'all' ? st.who : (S.uid || ''), id = 'T' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    var body = { title: title.slice(0, 160), note: '', to: to, due: '', pri: 'normal', lk: null, status: 'todo', by: S.uid || '', at: new Date().toISOString(), doneAt: '', doneBy: '' };
+    st.qt = '';
+    write(function () { return S.db.doc('tasks/' + id).set(body); }).then(function () { toast(L('أُضيفت المهمة. افتحها لتحديد التاريخ أو الربط.', 'Task added. Open it to set a date or a link.')); }).catch(fail);
+    render(); setTimeout(function () { var q = $('#tk-quick'); if (q) q.focus(); }, 30);
+  }
   function roleName(r) { return r === 'admin' ? L('أدمن', 'Admin') : r === 'manager' ? L('مدير مشتريات', 'Purchasing manager') : r === 'operations' ? L('العمليات', 'Operations') : L('عرض فقط', 'View only'); }
   /* Pages per role (owner 2026-12-03). Operations: transfers, sales, stock (view only) and packaging (can edit). Manager: all but transfers and packaging. */
-  var ROLE_VIEWS = { operations: ['transfers', 'sales', 'stock', 'packaging'], manager: ['home', 'plan', 'calendar', 'seasons', 'orders', 'suppliers', 'finance', 'unit-costs', 'sales', 'stock', 'setup'] };
+  var ROLE_VIEWS = { operations: ['transfers', 'sales', 'stock', 'packaging', 'tasks'], manager: ['home', 'tasks', 'plan', 'calendar', 'seasons', 'orders', 'suppliers', 'finance', 'unit-costs', 'sales', 'stock', 'setup'] };
   /* Operations may edit only barcode / TI / HI (Packaging page); the database enforces the same (sak_guard_ops). */
   function canPack() { return S.canWrite || (S.platWrite && S.role === 'operations'); }
   var ADMIN_ONLY = { dashboard: 1 };   // owner 2026-12-07: dashboard for admin only
@@ -2885,7 +3271,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     function inp(k, ar, en, type) { return '<label class="field"><span>' + L(ar, en) + '</span><input type="' + (type || 'text') + '" id="sp-' + k + '" data-sp="' + k + '" value="' + esc(d[k] === null || d[k] === undefined ? '' : d[k]) + '"' + ro + '></label>'; }
     box.innerHTML = '<div class="drawer-back" data-act="close-drawer-bg"><div class="drawer" role="dialog"><div class="head"><div><h1>' + esc(S.supDrawer.name) + '</h1><p>' + L('تُستخدم هذه البيانات في أوامر الشراء الجديدة ومستند الأمر.', 'Used for new purchase orders and the PO document.') + '</p></div><div class="actions">' + (S.canWrite ? '<button class="btn primary" data-act="save-sup">' + L('حفظ', 'Save') + '</button>' : '') + '<button class="btn" data-act="close-drawer">' + L('إغلاق', 'Close') + '</button></div></div>' +
       '<div class="card"><div class="body"><div class="grid wide">' + inp('legalName', 'اسم الشركة (كما في جدول الشروط)', 'Company name (as on the terms sheet)') + inp('contact', 'جهة الاتصال', 'Contact person') + inp('email', 'البريد الإلكتروني', 'Email') + inp('phone', 'الهاتف', 'Phone') + inp('country', 'الدولة', 'Country') + inp('address', 'العنوان', 'Address') +
-      inp('currency', 'عملة الشراء', 'Purchase currency') + inp('fx', 'سعر الصرف إلى الريال', 'Exchange rate to SAR', 'number') + supTermsBlock() + inp('incoterm', 'شرط التسليم (FOB, CIF...)', 'Incoterm (FOB, CIF...)') + inp('notes', 'ملاحظات', 'Notes') + '</div></div></div></div></div>';
+      inp('currency', 'عملة الشراء', 'Purchase currency') + inp('fx', 'سعر الصرف إلى الريال', 'Exchange rate to SAR', 'number') + supTermsBlock() + inp('incoterm', 'شرط التسليم (FOB, CIF...)', 'Incoterm (FOB, CIF...)') + inp('notes', 'ملاحظات', 'Notes') + '</div></div></div>' + tkRelated('sup', S.supDrawer.name) + '</div></div>';
   }
   /* ---------- Cash-flow forecast (2026-12-08, owner: "start with forecast") ----------
      Money going out for purchases, by date. Firm = approved POs (deposit, balance, customs + costs at arrival);
@@ -3485,6 +3871,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
             '<td><input type="text" id="p-note-' + i + '" data-p="note" data-i="' + i + '" value="' + esc(pm.note || '') + '" style="width:240px"' + ro + '></td><td>' + (S.canWrite ? '<button class="btn sm danger" data-act="rm-pay" data-v="' + i + '" aria-label="' + L('حذف الدفعة', 'Remove payment') + '">×</button>' : '') + '</td></tr>';
         }).join('') : '<tr><td colspan="5" class="empty">' + L('لا توجد دفعات مسجّلة.', 'No payments recorded.') + '</td></tr>') + '</tbody></table></div></div>';
     }
+    if (d.id) h += tkRelated('po', d.id);
     h += '</div><aside class="card" style="position:sticky;top:0"><header><h2>' + L('ملخص التكلفة الواصلة', 'Landed cost summary') + '</h2></header><div class="body" data-o="summary"></div></aside></div>';
     return h;
   }
@@ -3788,6 +4175,13 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   }
   function renderDrawer() {
     var box = $('#drawer');
+    if (S.taskDrawer) {
+      var ae = document.activeElement, kp = ae && ae.id && box.contains(ae) ? { id: ae.id, s: ae.selectionStart, e: ae.selectionEnd } : null, sc = box.querySelector('.tk-drawer'), top = sc ? sc.scrollTop : 0;
+      box.innerHTML = tkDrawer(); localize(box); if (!box.innerHTML) { S.taskDrawer = null; return; }
+      var sc2 = box.querySelector('.tk-drawer'); if (sc2) sc2.scrollTop = top; tkGrow();
+      if (kp) { var fe = document.getElementById(kp.id); if (fe) { fe.focus(); try { fe.setSelectionRange(kp.s, kp.e); } catch (e) { /* not text */ } } }
+      return;
+    }
     if (!S.drawer) { if (!S.supDrawer) box.innerHTML = ''; return; }
     var d = S.drawer.d, r = S.drawer.isNew ? null : D.rowBy[d.code], ro = S.canWrite ? '' : ' disabled';
     function inp(key, label, type, step) { var v = d[key]; return '<label class="field"><span>' + label + '</span><input type="' + (type || 'number') + '" id="k-' + key + '" data-k="' + key + '"' + (type ? '' : ' step="' + (step || 'any') + '"') + ' value="' + esc(v === null || v === undefined ? '' : v) + '"' + ro + '></label>'; }
@@ -3859,6 +4253,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       inp('barcode', L('الباركود', 'Barcode'), 'text') + inp('ti', L('TI – كراتين في الطبقة', 'TI – cartons per layer')) + inp('hi', L('HI – عدد الطبقات', 'HI – layers')) +
       '</div><p class="muted small" style="margin:10px 0 0">' + L('كرتون في الطبلية = TI × HI ويُحسب تلقائياً', 'Cartons per pallet = TI × HI, calculated automatically') + (N(d.ti) * N(d.hi) > 0 ? ': <b class="num">' + f0(N(d.ti) * N(d.hi)) + '</b>' : '.') + '</p></div></div>';
     }
+    if (!S.drawer.isNew) h += tkRelated('sku', d.code);
     h += '</div></div>';
     box.innerHTML = h;
     localize(box);
@@ -3939,6 +4334,52 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     'open-sku': function (el, ev) { ev.preventDefault(); S.supDrawer = null; openSku(el.dataset.v); hideSearch(); },
     'new-sku': function () { openSku(null); },
     'close-drawer': function () { S.drawer = null; S.supDrawer = null; renderDrawer(); },
+    'tk-new': function () { tkOpen(null); setTimeout(function () { var t = $('#tk-title'); if (t) t.focus(); }, 30); },
+    'tk-new-for': function (el) { var k = el.dataset.k, v = el.dataset.v; tkOpen(null, { k: k, id: v }, k === 'po' ? null : { k: k, id: v }); setTimeout(function () { var t = $('#tk-title'); if (t) t.focus(); }, 30); },
+    'tk-open': function (el) { var b = S.drawer && !S.drawer.isNew ? { k: 'sku', id: S.drawer.d.code } : S.supDrawer ? { k: 'sup', id: S.supDrawer.name } : null; tkOpen(el.dataset.v, null, b); },
+    'tk-close': function () { tkBack(); },
+    'tk-close-bg': function (el, ev) { if (ev.target === el) tkBack(); },
+    'tk-who': function (el) { tkState().who = el.dataset.v; render(); },
+    'tk-pri': function (el) { if (!S.taskDrawer || !tkCanEdit()) return; S.taskDrawer.d.pri = el.dataset.v; renderDrawer(); tkAutoSave('pri'); },
+    'tk-due': function (el) { if (!S.taskDrawer || !tkCanEdit()) return; S.taskDrawer.d.due = el.dataset.v; renderDrawer(); tkAutoSave('due'); },
+    'tk-check': function (el, ev) { ev.preventDefault(); ev.stopPropagation(); var t = tkById(el.dataset.v); if (t) tkSetStatus(t.id, t.status === 'done' ? 'todo' : 'done'); },
+    'tk-chip': function (el) { var st = tkState(); st.chip = st.chip === el.dataset.v ? '' : el.dataset.v; render(); },
+    'tk-clear': function () { var st = tkState(); st.chip = ''; st.q = ''; if (st.who !== 'me' && st.who !== 'all') st.who = S.role === 'admin' ? 'all' : 'me'; render(); },
+    'tk-col': function (el) { tkState().col = el.dataset.v; render(); },
+    'tk-quick': function () { var st = tkState(); st.quick = true; st.col = 'todo'; render(); setTimeout(function () { var q = $('#tk-quick'); if (q) q.focus(); }, 30); },
+    'tk-quick-x': function () { var st = tkState(); st.quick = false; st.qt = ''; render(); },
+    'tk-quick-add': function () { tkQuickAdd(); },
+    'tk-go': function (el, ev) {
+      ev.preventDefault(); ev.stopPropagation(); var k = el.dataset.k, v = el.dataset.v; S.taskDrawer = null; renderDrawer();
+      if (k === 'po') openPo(v); else if (k === 'sku') openSku(v); else if (k === 'sup') ACT['open-sup']({ dataset: { v: v } });
+    },
+    'tk-done-all': function () { tkState().doneAll = true; render(); },
+    'tk-status': function (el) { if (S.taskDrawer && S.taskDrawer.id) tkSetStatus(S.taskDrawer.id, el.dataset.v); },
+    'tk-save': function () {
+      var x = S.taskDrawer, d = x && x.d; if (!d || !tkCanEdit()) return;
+      var title = String(d.title || '').trim(); if (!title) { toast(L('اكتب عنوان المهمة.', 'Write the task title.')); return; }
+      if (!d.to) { toast(L('اختر الشخص المسؤول عن المهمة.', 'Choose who the task is assigned to.')); return; }
+      if (d.lkk && !d.lkid) { toast(L('اختر ما ترتبط به المهمة، أو اختر «لا شيء».', 'Choose what the task is linked to, or pick "Nothing".')); return; }
+      var body = { title: title, note: String(d.note || '').trim(), to: d.to, due: /^\d{4}-\d\d-\d\d$/.test(d.due || '') ? d.due : '', pri: d.pri === 'high' ? 'high' : 'normal', lk: d.lkk && d.lkid ? { k: d.lkk, id: d.lkid } : null };
+      var id = x.isNew ? 'T' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) : x.id;
+      if (x.isNew) Object.assign(body, { status: 'todo', by: S.uid || '', at: new Date().toISOString(), doneAt: '', doneBy: '' });
+      write(function () { return x.isNew ? S.db.doc('tasks/' + id).set(body) : S.db.doc('tasks/' + id).update(body); }).then(function () {
+        toast(x.isNew ? L('أُنشئت المهمة وأُسندت إلى ', 'Task created and assigned to ') + tkName(body.to) : L('تم حفظ المهمة', 'Task saved'));
+        if (x.isNew) tkBack();
+      }).catch(fail);
+    },
+    'tk-comment': function () {
+      var x = S.taskDrawer, ta = $('#tk-comment'), t = ta ? String(ta.value || '').trim() : ''; if (!x || !x.id || !t || !tkCanWork()) return;
+      var at = new Date().toISOString(), id = x.id + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      x.d.c = ''; ta.value = '';
+      write(function () { return S.db.doc('taskNotes/' + id).set({ task: x.id, by: S.uid || '', at: at, t: t.slice(0, 2000) }); }).then(function () { toast(L('أُضيف التعليق', 'Comment added')); }).catch(function (e) { if (S.taskDrawer && S.taskDrawer.id === x.id && !S.taskDrawer.d.c) { S.taskDrawer.d.c = t; renderDrawer(); } fail(e); });
+    },
+    'tk-del': function () {
+      var x = S.taskDrawer; if (!x || !x.id || !S.isAdmin) return;
+      if (!confirm(L('حذف هذه المهمة وتعليقاتها؟ لا يمكن التراجع.', 'Delete this task and its comments? This cannot be undone.'))) return;
+      var notes = tkNotes(x.id);
+      write(function () { return Promise.all(notes.map(function (n) { return S.db.doc('taskNotes/' + n.id).delete(); })).then(function () { return S.db.doc('tasks/' + x.id).delete(); }); }).then(function () { toast(L('حُذفت المهمة', 'Task deleted')); S.taskDrawer = null; renderDrawer(); }).catch(fail);
+    },
     'close-drawer-bg': function (el, ev) { if (ev.target === el) { S.drawer = null; S.supDrawer = null; renderDrawer(); } },
     'stk-discard': function () { stkState().edits = {}; render(); },
     'tr-route': function (el) { var st = trState(); st.route = st.route === el.dataset.v ? '*' : el.dataset.v; render(); },
@@ -4207,6 +4648,10 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     var el = ev.target.closest('[data-act]'); if (!el) return;
     var fn = ACT[el.dataset.act]; if (fn) fn(el, ev);
   });
+  document.addEventListener('dragstart', function (ev) { var c = ev.target.closest && ev.target.closest('[data-tk-id]'); if (c && ev.dataTransfer) { ev.dataTransfer.setData('text/plain', c.dataset.tkId); ev.dataTransfer.effectAllowed = 'move'; c.classList.add('dragging'); } });
+  document.addEventListener('dragend', function (ev) { var c = ev.target.closest && ev.target.closest('[data-tk-id]'); if (c) c.classList.remove('dragging'); document.querySelectorAll('.tk-col.over').forEach(function (x) { x.classList.remove('over'); }); });
+  document.addEventListener('dragover', function (ev) { var col = ev.target.closest && ev.target.closest('[data-tkcol]'); if (col && tkCanWork()) { ev.preventDefault(); document.querySelectorAll('.tk-col.over').forEach(function (x) { if (x !== col) x.classList.remove('over'); }); col.classList.add('over'); } });
+  document.addEventListener('drop', function (ev) { var col = ev.target.closest && ev.target.closest('[data-tkcol]'); if (!col) return; ev.preventDefault(); col.classList.remove('over'); var id = ev.dataTransfer && ev.dataTransfer.getData('text/plain'); if (id) tkSetStatus(id, col.dataset.tkcol); });
   document.addEventListener('input', function (ev) {
     var el = ev.target, ds = el.dataset, val = el.type === 'checkbox' ? el.checked : el.value;
     if (ds.in === 'q') { S.f.q = val; var w = $('#items-wrap'); if (w) { w.innerHTML = itemsTable(); localize(w); } return; }
@@ -4235,6 +4680,16 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       el.classList.add('changed'); sgRefreshSave(); return;
     }
     if (ds.k && S.drawer) { S.drawer.d[ds.k] = val; return; }
+    if (ds.tk && S.taskDrawer) {
+      var tdx = S.taskDrawer; tdx.d[ds.tk] = val; if (ds.tk === 'title') tkGrow();
+      if (ds.tk === 'lkk') { tdx.d.lkid = ''; renderDrawer(); if (!val) tkAutoSave('lk'); }
+      else if (ds.tk === 'lkid') { renderDrawer(); tkAutoSave('lk'); }
+      else if (ds.tk === 'to') { renderDrawer(); tkAutoSave('to'); }
+      else if (ds.tk === 'due') tkAutoSave('due');
+      return;
+    }
+    if (el.id === 'tk-quick') { tkState().qt = val; return; }
+    if (ds.tkf) { if (ds.tkf === 'who' && !val) return; tkState()[ds.tkf] = val; render(); return; }
     if (el.id === 'gsearch') { search(val); return; }
     if (ds.role && S.isOwner) {
       var rr = clone(S.roles); if (val === 'none') delete rr[ds.role]; else rr[ds.role] = val;
@@ -4263,8 +4718,8 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     }
     if (ds.imp === 'date' && S.imp) S.imp.date = val;
   });
-  document.addEventListener('change', function (ev) { if (ev.target.dataset && ev.target.dataset.trs && ev.target.tagName !== 'SELECT') { var tv = numOrNull(ev.target.value); trState()[ev.target.dataset.trs] = tv === null ? 0 : tv; render(); return; } var f = ev.target.files && ev.target.files[0]; if (!f) return; if (ev.target.id === 'imp-file') readImport(f); if (ev.target.id === 'sales-file') readSales(f); });
-  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { hideSearch(); if (S.drawer || S.supDrawer) { S.drawer = null; S.supDrawer = null; renderDrawer(); } } if (ev.key === 'Enter' && ev.target.classList && ev.target.classList.contains('po')) ev.target.click(); });
+  document.addEventListener('change', function (ev) { if (ev.target.dataset && (ev.target.dataset.tk === 'title' || ev.target.dataset.tk === 'note') && S.taskDrawer && !S.taskDrawer.isNew) { tkAutoSave(ev.target.dataset.tk); return; } if (ev.target.dataset && ev.target.dataset.trs && ev.target.tagName !== 'SELECT') { var tv = numOrNull(ev.target.value); trState()[ev.target.dataset.trs] = tv === null ? 0 : tv; render(); return; } var f = ev.target.files && ev.target.files[0]; if (!f) return; if (ev.target.id === 'imp-file') readImport(f); if (ev.target.id === 'sales-file') readSales(f); });
+  document.addEventListener('keydown', function (ev) { var kt = ev.target; if (kt && kt.id === 'tk-quick') { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); tkQuickAdd(); return; } if (ev.key === 'Escape') { ev.preventDefault(); ACT['tk-quick-x'](); return; } } if (kt && kt.id === 'tk-comment' && ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); ACT['tk-comment'](); return; } if (kt && kt.id === 'tk-title' && ev.key === 'Enter') { ev.preventDefault(); if (S.taskDrawer && S.taskDrawer.isNew) { var tn = $('#tk-to'); if (tn) tn.focus(); } else kt.blur(); return; } if (ev.key === 'Escape') { hideSearch(); if (S.taskDrawer) { tkBack(); return; } if (S.drawer || S.supDrawer) { S.drawer = null; S.supDrawer = null; renderDrawer(); } } if (ev.key === 'Enter' && ev.target.classList && (ev.target.classList.contains('po') || (ev.target.getAttribute('role') === 'button' && /^tk-/.test(ev.target.dataset.act || '')))) ev.target.click(); });
 
   /* ---------- SheetJS (stock import + Excel export) ---------- */
   var xlsxP = null;
@@ -4506,6 +4961,8 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
 
       S.db.collection('suppliers').limit(1000).onSnapshot(function (q) { S.suppliers = q.docs.map(function (d) { return Object.assign({}, d.data(), { id: d.id }); }); if (ready()) onData(); }, function () { /* suppliers optional */ });
       // invoice-level sales for Finance → Sales analysis / Profit (operations cannot read this collection)
+      S.db.collection('tasks').limit(2000).onSnapshot(function (q) { S.tasks = q.docs.map(function (d) { return Object.assign({}, d.data(), { id: d.id }); }); schedule(); if (S.taskDrawer || S.drawer || S.supDrawer) { if (S.supDrawer && !S.taskDrawer) renderSupDrawer(); else renderDrawer(); } }, function () { /* optional */ });
+      S.db.collection('taskNotes').limit(5000).onSnapshot(function (q) { S.tnotes = q.docs.map(function (d) { return Object.assign({}, d.data(), { id: d.id }); }); schedule(); if (S.taskDrawer && !(document.activeElement && document.activeElement.id === 'tk-comment' && document.activeElement.value)) renderDrawer(); }, function () { /* optional */ });
       S.db.collection('salesdata').limit(500).onSnapshot(function (q) { S.sdata = q.docs.map(function (d) { return Object.assign({}, d.data(), { m: d.id }); }).sort(function (a, b) { return String(a.m).localeCompare(String(b.m)); }); schedule(); }, function () { /* optional */ });
       S.db.collection('shipments').limit(1000).onSnapshot(function (q) {
         S.shipments = q.docs.map(function (d) { return Object.assign({}, d.data(), { id: d.id }); });
