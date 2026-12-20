@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261219054053">
+<meta name="sak-build" content="20261220105907">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2661,6 +2661,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     S.members.concat(S.uid ? [{ id: S.uid }] : []).forEach(function (m) { if (!m.id || seen[m.id]) return; seen[m.id] = 1; out.push({ id: m.id, name: tkName(m.id), role: S.roles[m.id] || (m.id === S.uid ? S.role : 'none') }); });
     return out.sort(function (a, b) { return a.name.localeCompare(b.name); });
   }
+  function tkSeeAll() { return S.role === 'admin' || S.role === 'manager'; }               // owner 2026-12-20: others see only their own tasks (DB: docs_read)
   function tkCanEdit() { return S.canWrite; }                                          // create, assign, edit, delete (delete: admin)
   function tkCanWork() { return S.canWrite || (S.platWrite && S.role === 'operations'); } // move, tick done and comment
   function tkNotes(id) { return (S.tnotes || []).filter(function (n) { return n.task === id; }).sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); }); }
@@ -2718,7 +2719,8 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     ['today', 'مستحقة اليوم', 'Due today', function (t) { return t.status !== 'done' && t.due && tkDays(t.due) === 0; }],
     ['high', 'عاجلة', 'Urgent', function (t) { return t.status !== 'done' && t.pri === 'high'; }]];
   VIEW.tasks = function () {
-    var st = tkState(), all = S.tasks || [], ppl = tkPeople(), q = String(st.q || '').trim().toLowerCase();
+    var st = tkState(), all = S.tasks || [], ppl = tkPeople(), q = String(st.q || '').trim().toLowerCase(), wide = tkSeeAll();
+    if (!wide) st.who = 'me';
     var chip = TK_CHIPS.filter(function (c) { return c[0] === st.chip; })[0];
     var scope = all.filter(function (t) { return st.who === 'me' ? (t.to === S.uid || t.by === S.uid) : st.who === 'all' ? true : t.to === st.who; });
     var list = scope.filter(function (t) {
@@ -2736,9 +2738,9 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       return '<button type="button" class="tk-stat ' + c[0] + (n ? ' has' : '') + '" data-act="tk-chip" data-v="' + c[0] + '" aria-pressed="' + on + '"><span class="v num">' + n + '</span><span class="k">' + L(c[1], c[2]) + '</span></button>';
     }).join('') + '</div>';
     var isP = st.who !== 'me' && st.who !== 'all';
-    h += '<div class="tk-bar"><div class="seg tk-scope"><button type="button" data-act="tk-who" data-v="me" aria-pressed="' + (st.who === 'me') + '">' + L('مهامي', 'My tasks') + '</button><button type="button" data-act="tk-who" data-v="all" aria-pressed="' + (st.who === 'all') + '">' + L('كل المهام', 'All tasks') + '</button></div>' +
+    h += '<div class="tk-bar">' + (wide ? '<div class="seg tk-scope"><button type="button" data-act="tk-who" data-v="me" aria-pressed="' + (st.who === 'me') + '">' + L('مهامي', 'My tasks') + '</button><button type="button" data-act="tk-who" data-v="all" aria-pressed="' + (st.who === 'all') + '">' + L('كل المهام', 'All tasks') + '</button></div>' +
       '<select id="tk-who" data-tkf="who" class="' + (isP ? 'on' : '') + '" aria-label="' + L('مهام شخص', 'Person') + '"><option value="">' + L('حسب الشخص…', 'By person…') + '</option>' +
-      ppl.map(function (p) { return '<option value="' + esc(p.id) + '"' + (st.who === p.id ? ' selected' : '') + '>' + esc(p.name) + ' · ' + roleName(p.role) + '</option>'; }).join('') + '</select>' +
+      ppl.map(function (p) { return '<option value="' + esc(p.id) + '"' + (st.who === p.id ? ' selected' : '') + '>' + esc(p.name) + ' · ' + roleName(p.role) + '</option>'; }).join('') + '</select>' : '') +
       '<label class="tk-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="m13 13 4 4"/></svg><input type="search" id="tk-q" data-tkf="q" value="' + esc(st.q || '') + '" placeholder="' + L('ابحث في المهام', 'Search tasks') + '"></label>' +
       (chip || q || isP ? '<button type="button" class="tk-clear" data-act="tk-clear">' + TK_SVG(TK_IC.x) + L('مسح الفلاتر', 'Clear filters') + '</button>' : '') + '</div>';
     var cols = TK_COLS.map(function (c) { return { c: c, items: list.filter(function (t) { return (t.status || 'todo') === c[0]; }) }; });
@@ -4339,7 +4341,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     'tk-open': function (el) { var b = S.drawer && !S.drawer.isNew ? { k: 'sku', id: S.drawer.d.code } : S.supDrawer ? { k: 'sup', id: S.supDrawer.name } : null; tkOpen(el.dataset.v, null, b); },
     'tk-close': function () { tkBack(); },
     'tk-close-bg': function (el, ev) { if (ev.target === el) tkBack(); },
-    'tk-who': function (el) { tkState().who = el.dataset.v; render(); },
+    'tk-who': function (el) { if (!tkSeeAll()) return; tkState().who = el.dataset.v; render(); },
     'tk-pri': function (el) { if (!S.taskDrawer || !tkCanEdit()) return; S.taskDrawer.d.pri = el.dataset.v; renderDrawer(); tkAutoSave('pri'); },
     'tk-due': function (el) { if (!S.taskDrawer || !tkCanEdit()) return; S.taskDrawer.d.due = el.dataset.v; renderDrawer(); tkAutoSave('due'); },
     'tk-check': function (el, ev) { ev.preventDefault(); ev.stopPropagation(); var t = tkById(el.dataset.v); if (t) tkSetStatus(t.id, t.status === 'done' ? 'todo' : 'done'); },
