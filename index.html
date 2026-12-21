@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261221130443">
+<meta name="sak-build" content="20261221225738">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -538,6 +538,22 @@ a.tk-link:hover { text-decoration: underline; }
 .tk-rows li.done b { text-decoration: line-through; color: var(--muted); }
 .tk-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: #8a93a3; }
 .tk-dot.doing { background: var(--urg); } .tk-dot.done { background: var(--ok); }
+
+/* Alerts page (2026-12-22) */
+a.al-tile { text-decoration: none; color: inherit; cursor: pointer; }
+a.al-tile.on { outline: 2px solid var(--accent); outline-offset: 2px; }
+.al-list { list-style: none; margin: 0; padding: 0; }
+.al-list li { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--line, rgba(127,127,127,.18)); }
+.al-list li:first-child { border-top: 0; }
+.al-dot { flex: 0 0 10px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.al-crit .al-dot { background: var(--crit); }
+.al-urg .al-dot { background: var(--urg); }
+.al-b { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.al-b b { font-weight: 600; }
+.al-w { white-space: nowrap; }
+@media (max-width: 560px) { .al-list li { flex-wrap: wrap; } .al-w { order: 3; } }
+.lt-ask { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.lt-ask span { flex: 1; font-size: 12.5px; }
 
 </style>
 </head>
@@ -1485,10 +1501,12 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       { name: 'غرامات تأخير / أخرى · Detention / other', basis: 'container', cif: false, cur: 'SAR' }
     ]
   };
-  var NAV = [['home', 'الرئيسية', 'Home'], ['tasks', 'المهام', 'Tasks'], ['dashboard', 'لوحة المؤشرات', 'Dashboard'], ['seasons', 'المواسم', 'Seasons'], ['calendar', 'تقويم الطلبات', 'Order calendar'], ['plan', 'ماذا نشتري', 'What to buy'], ['orders', 'أوامر الشراء', 'Purchase orders'], ['transfers', 'توزيع المخزون', 'Stock transfers'], ['suppliers', 'الموردون', 'Suppliers'], ['finance', 'المالية', 'Finance'], ['unit-costs', 'التكلفة', 'Costs'], ['sales', 'المبيعات', 'Sales'], ['stock', 'المخزون', 'Stock'], ['packaging', 'التغليف والطبليات', 'Packaging & pallets'], ['setup', 'الإعداد', 'Setup']];
+  var NAV = [['home', 'الرئيسية', 'Home'], ['alerts', 'التنبيهات', 'Alerts'], ['tasks', 'المهام', 'Tasks'], ['dashboard', 'لوحة المؤشرات', 'Dashboard'], ['seasons', 'المواسم', 'Seasons'], ['calendar', 'تقويم الطلبات', 'Order calendar'], ['plan', 'ماذا نشتري', 'What to buy'], ['orders', 'أوامر الشراء', 'Purchase orders'], ['transfers', 'توزيع المخزون', 'Stock transfers'], ['suppliers', 'الموردون', 'Suppliers'], ['finance', 'المالية', 'Finance'], ['unit-costs', 'التكلفة', 'Costs'], ['sales', 'المبيعات', 'Sales'], ['stock', 'المخزون', 'Stock'], ['packaging', 'التغليف والطبليات', 'Packaging & pallets'], ['setup', 'الإعداد', 'Setup']];
   var VIEWS = NAV;
   var ALIAS = { overview: ['home'], items: ['plan', 'planTab', 'items'], containers: ['plan', 'planTab', 'suppliers'], tracking: ['orders', 'ordTab', 'timeline'], shipments: ['orders', 'ordTab', 'list'], data: ['setup', 'setTab', 'data'], 'monthly-sales': ['sales'], rules: ['setup', 'setTab', 'rules'], payments: ['finance', 'finTab', 'payments'], cashflow: ['finance', 'finTab', 'cashflow'], budget: ['finance', 'finTab', 'budget'], 'sales-analysis': ['finance', 'finTab', 'salesan'], profit: ['finance', 'finTab', 'profit'] };
   var HELP = {
+    alerts: [['التنبيهات العاجلة أولاً، ثم التنبيهات، ثم ما هو للعلم.', 'اضغط «فتح» للذهاب إلى مكان المعالجة؛ يختفي التنبيه عند حل سببه.', 'كل دور يرى تنبيهاته فقط، والمدير العام يرى الكل.'],
+      ['Urgent alerts come first, then warnings, then items for information.', 'Press Open to go where it is fixed; the alert disappears once the cause is solved.', 'Each role sees only its own alerts; the admin sees all.']],
     tasks: [['أنشئ مهمة وأسندها لشخص مع تاريخ استحقاق.', 'اسحب البطاقة بين الأعمدة أو افتحها لتغيير الحالة.', 'أضف تعليقاً لتسجيل المتابعة؛ يراه كل من يفتح المهمة.'],
       ['Create a task and assign it to someone with a due date.', 'Drag a card between columns, or open it to change its status.', 'Add a comment to record follow-up; everyone who opens the task sees it.']],
     home: [['المسار في الأعلى يوضح أين يقف كل أمر شراء من الحاجة حتى الدفع.', 'ابدأ ببطاقات «ماذا أفعل الآن» وكل بطاقة تفتح مكان العمل.', 'الروتين الأسبوعي: حدّث المخزون والمبيعات، أنشئ الأوامر، ثم تابعها.'],
@@ -1861,6 +1879,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   }
   var ICON = {
     home: '<path d="M3 9.5 10 3l7 6.5V17h-5v-5H8v5H3z"/>',
+    alerts: '<path d="M10 3a5 5 0 0 0-5 5v3.5L3.5 14h13L15 11.5V8a5 5 0 0 0-5-5zM8 16.5a2 2 0 0 0 4 0"/>',
     tasks: '<rect x="3" y="3" width="14" height="14" rx="2.5"/><path d="M6.5 7.5l1.5 1.5 3-3M6.5 13l1.5 1.5 3-3M13 8h1.5M13 13.5h1.5"/>',
     dashboard: '<rect x="3" y="3" width="6" height="8" rx="1.5"/><rect x="11" y="3" width="6" height="5" rx="1.5"/><rect x="3" y="13" width="6" height="4" rx="1.5"/><rect x="11" y="10" width="6" height="7" rx="1.5"/>',
     calendar: '<rect x="3" y="4.5" width="14" height="12.5" rx="2"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4"/><path d="M10 10.5v3l2 1.2"/>',
@@ -1879,13 +1898,13 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     packaging: '<rect x="4" y="3" width="5" height="5"/><rect x="11" y="3" width="5" height="5"/><rect x="4" y="9.5" width="5" height="5"/><rect x="11" y="9.5" width="5" height="5"/><path d="M2.5 16.5h15M4 18.5v-2M10 18.5v-2M16 18.5v-2"/>',
     setup: '<circle cx="10" cy="10" r="2.5"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/>'
   };
-  var GROUPS = [[['نظرة عامة', 'Overview'], ['home', 'tasks', 'dashboard']], [['التخطيط', 'Planning'], ['plan', 'calendar', 'seasons', 'transfers']], [['المشتريات', 'Purchasing'], ['orders', 'suppliers', 'finance', 'unit-costs']], [['البيانات', 'Data'], ['sales', 'stock', 'packaging']], [['النظام', 'System'], ['setup']]];
+  var GROUPS = [[['نظرة عامة', 'Overview'], ['home', 'alerts', 'tasks', 'dashboard']], [['التخطيط', 'Planning'], ['plan', 'calendar', 'seasons', 'transfers']], [['المشتريات', 'Purchasing'], ['orders', 'suppliers', 'finance', 'unit-costs']], [['البيانات', 'Data'], ['sales', 'stock', 'packaging']], [['النظام', 'System'], ['setup']]];
   function renderRail() {
     var td = E.dayNum(todayIso());
     var late = S.shipments.filter(function (s) { return onOrder(s) && s.eta && E.dayNum(s.eta) < td; }).length;
     var pend = S.shipments.filter(function (s) { return stOf(s) === 'pending'; }).length;
     var need = D.plan.suppliers.filter(function (p) { return p.units > 0; }).length;
-    var counts = { plan: need || '', orders: (pend + late) || '', tasks: tkMine().length || '' }, by = {};
+    var counts = { plan: need || '', orders: (pend + late) || '', tasks: tkMine().length || '', alerts: (S.roleKnown && canSee('alerts') ? alList().filter(function (a) { return a.sev === 0; }).length : 0) || '' }, by = {};
     NAV.forEach(function (v) { by[v[0]] = v; });
     $('#nav').innerHTML = GROUPS.map(function (g) {
       var ids = g[1].filter(function (id) { return !S.roleKnown || canSee(id); }); if (!ids.length) return '';
@@ -2865,7 +2884,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   }
   function roleName(r) { return r === 'admin' ? L('أدمن', 'Admin') : r === 'manager' ? L('مدير مشتريات', 'Purchasing manager') : r === 'operations' ? L('العمليات', 'Operations') : L('عرض فقط', 'View only'); }
   /* Pages per role (owner 2026-12-03). Operations: transfers, sales, stock (view only) and packaging (can edit). Manager: all but transfers and packaging. */
-  var ROLE_VIEWS = { operations: ['transfers', 'sales', 'stock', 'packaging', 'tasks'], manager: ['home', 'tasks', 'plan', 'calendar', 'seasons', 'orders', 'suppliers', 'finance', 'unit-costs', 'sales', 'stock', 'setup'] };
+  var ROLE_VIEWS = { operations: ['alerts', 'transfers', 'sales', 'stock', 'packaging', 'tasks'], manager: ['home', 'alerts', 'tasks', 'plan', 'calendar', 'seasons', 'orders', 'suppliers', 'finance', 'unit-costs', 'sales', 'stock', 'setup'] };
   /* Operations may edit only barcode / TI / HI (Packaging page); the database enforces the same (sak_guard_ops). */
   function canPack() { return S.canWrite || (S.platWrite && S.role === 'operations'); }
   var ADMIN_ONLY = { dashboard: 1 };   // owner 2026-12-07: dashboard for admin only
@@ -3174,6 +3193,43 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     D.plan.suppliers.forEach(function (x) { add(x.name); }); S.shipments.forEach(function (x) { add(x.supplier); }); S.suppliers.forEach(function (x) { add(x.name); });
     return out;
   }
+  /* Actual lead time (owner 2026-12-22): order date → arrival, per supplier, compared with the lead time the plan uses (SKU lt, months).
+     Received POs use the real arrival date; POs already shipped (ETD in the past) use their ETA as an expected arrival.
+     Order date = orderDate, else the approval date. Skipped: missing dates, ETD before the order, under 20 or over 400 days. */
+  function ltActual(name) {
+    var td = E.dayNum(todayIso()), list = [];
+    S.shipments.forEach(function (x) {
+      if (x.supplier !== name) return; var t = stOf(x); if (t === 'draft' || t === 'pending') return;
+      var od = E.dayNum(x.orderDate) || E.dayNum(String(x.approvedAt || '').slice(0, 10)); if (!od) return;
+      var etd = E.dayNum(x.etd), port = x.log ? E.dayNum(x.log.port) : null, arr = t === 'received' ? E.dayNum(x.arrivedAt) : null, eta = E.dayNum(x.eta);
+      if (etd !== null && etd < od) return;
+      var end = arr !== null ? arr : (etd !== null && etd <= td && eta !== null ? eta : null); if (end === null) return;
+      var days = end - od; if (days < 20 || days > 400) return;
+      var reach = port !== null ? port : arr;
+      list.push({ no: x.no || x.id, days: days, act: arr !== null, prod: etd !== null ? etd - od : null, sea: etd !== null && reach !== null && reach >= etd ? reach - etd : null, clr: port !== null && arr !== null && arr >= port ? arr - port : null });
+    });
+    var rows = D.plan.rows.filter(function (r) { return r.sup === name && !r.sku.frozen; }), plan = null;
+    if (rows.length) plan = rows.reduce(function (a, r) { return a + N(r.G); }, 0) / rows.length;
+    function avg(k) { var v = list.filter(function (o) { return o[k] !== null; }); return v.length ? v.reduce(function (a, o) { return a + o[k]; }, 0) / v.length : null; }
+    if (!list.length) return { n: 0, plan: plan, rows: rows };
+    var d = avg('days'), mo = d / 30;
+    return { n: list.length, nAct: list.filter(function (o) { return o.act; }).length, list: list, days: d, mo: mo, use: Math.max(0.5, Math.round(mo * 2) / 2), prod: avg('prod'), sea: avg('sea'), clr: avg('clr'), plan: plan, rows: rows, diff: plan === null ? null : mo - plan };
+  }
+  function ltBlock(n) {
+    var a = ltActual(n); if (!a.n) return '<div><span>' + L('مدة التوريد الفعلية', 'Actual lead time') + '</span><b class="num">—</b></div>' + (a.plan !== null ? '<div><span>' + L('المدة في الخطة', 'Lead time in plan') + '</span><b class="num">' + f1(a.plan) + ' ' + L('شهر', 'mo') + '</b></div>' : '');
+    var big = a.diff !== null && Math.abs(a.diff) >= 0.5, tag = !big ? '' : a.diff > 0 ? ' <span class="tag bad">' + L('الخطة أقصر من الواقع', 'plan too short') + '</span>' : ' <span class="tag warn">' + L('الخطة أطول من الواقع', 'plan too long') + '</span>';
+    var stg = [[a.prod, 'تصنيع', 'production'], [a.sea, 'بحر', 'sea'], [a.clr, 'تخليص', 'clearance']].filter(function (x) { return x[0] !== null; }).map(function (x) { return L(x[1], x[2]) + ' ' + f0(x[0]); }).join(' · ');
+    var h = '<div><span>' + L('مدة التوريد الفعلية', 'Actual lead time') + '</span><b class="num" title="' + esc(a.list.map(function (o) { return o.no + ': ' + o.days + (o.act ? '' : ' (ETA)'); }).join('\n')) + '">' + f1(a.mo) + ' ' + L('شهر', 'mo') + ' (' + f0(a.days) + ' ' + L('يوم', 'days') + ')</b></div>' +
+      '<div><span>' + L('من أوامر', 'Based on') + '</span><b class="num">' + a.n + ' ' + L('أمر', 'POs') + (a.n > a.nAct ? ' · ' + (a.n - a.nAct) + ' ' + L('حسب ETA', 'by ETA') : '') + '</b></div>' +
+      (stg ? '<div><span>' + L('المراحل (يوم)', 'Stages (days)') + '</span><b class="num">' + stg + '</b></div>' : '') +
+      (a.plan !== null ? '<div><span>' + L('المدة في الخطة', 'Lead time in plan') + '</span><b class="num">' + f1(a.plan) + ' ' + L('شهر', 'mo') + tag + '</b></div>' : '');
+    if (big && S.canWrite && (S.role === 'admin' || S.role === 'manager') && a.rows.length) {
+      h += S.ltAsk === n
+        ? '<div class="lt-ask"><span>' + L('تغيير مدة التوريد إلى ' + a.use + ' شهر لـ ' + a.rows.length + ' صنف؟ تتغير الكميات المقترحة.', 'Set lead time to ' + a.use + ' mo for ' + a.rows.length + ' items? Suggested quantities will change.') + '</span><button class="btn sm" data-act="lt-no">' + L('إلغاء', 'Cancel') + '</button><button class="btn sm primary" data-act="lt-yes" data-v="' + esc(n) + '" data-m="' + a.use + '">' + L('نعم، غيّر', 'Yes, change') + '</button></div>'
+        : '<div class="lt-ask"><button class="btn sm" data-act="lt-ask" data-v="' + esc(n) + '">' + L('استخدم ' + a.use + ' شهر في الخطة', 'Use ' + a.use + ' mo in the plan') + '</button></div>';
+    }
+    return h;
+  }
   function supStats(name) {
     var o = { pos: 0, open: 0, draft: 0, value: 0, paid: 0, bal: 0, rec: 0, onTime: 0, timed: 0, ltSum: 0, ltN: 0, claims: 0, cShort: 0, cDmg: 0 };
     S.shipments.forEach(function (x) {
@@ -3252,7 +3308,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
         '<p class="muted small">' + esc([d.country, d.contact, d.phone].filter(Boolean).join(' · ') || L('لم تُدخل بيانات التواصل', 'No contact details yet')) + '</p>' +
         '<div class="chips">' + (parseTerms(d.payTerms) ? '<span class="tag" title="' + esc(L('شروط الدفع', 'Payment terms')) + '">' + esc(termsTxt(parseTerms(d.payTerms))) + '</span>' : '<span class="tag warn">' + L('شروط الدفع غير محددة', 'No payment terms') + '</span>') + (d.incoterm ? '<span class="tag">' + esc(d.incoterm) + '</span>' : '') + '<span class="tag">' + esc(d.currency || S.settings.currency) + '</span>' + (p ? '<span class="tag">' + p.skus + ' ' + L('صنف', 'SKUs') + '</span>' : '') + '</div>' +
         '<div class="kv one">' + row(L('أوامر مفتوحة', 'Open POs'), o.open + (o.draft ? ' + ' + o.draft + ' ' + L('مسودة', 'draft') : '')) + row(L('قيمة الأوامر ر.س', 'PO value SAR'), o.value ? f0(o.value) : '—') + row(L('الرصيد المستحق ر.س', 'Balance due SAR'), o.value ? f0(o.bal) : '—') +
-        row(L('الالتزام بالموعد', 'On-time'), o.timed ? pct(o.onTime / o.timed) + ' (' + o.timed + ')' : '—') + row(L('نقص / تالف CTN', 'Short / damaged CTN'), o.cShort || o.cDmg ? f0(o.cShort) + ' / ' + f0(o.cDmg) + (o.claims ? ' · ' + o.claims + ' ' + L('مطالبة مفتوحة', 'open claim') : '') : '—') + row(L('مدة التوريد الفعلية', 'Actual lead time'), o.ltN ? f0(o.ltSum / o.ltN) + ' ' + L('يوم', 'days') : '—') + '</div>' +
+        row(L('الالتزام بالموعد', 'On-time'), o.timed ? pct(o.onTime / o.timed) + ' (' + o.timed + ')' : '—') + row(L('نقص / تالف CTN', 'Short / damaged CTN'), o.cShort || o.cDmg ? f0(o.cShort) + ' / ' + f0(o.cDmg) + (o.claims ? ' · ' + o.claims + ' ' + L('مطالبة مفتوحة', 'open claim') : '') : '—') + ltBlock(n) + '</div>' +
         '<footer>' + (S.canWrite ? '<button class="btn sm" data-act="open-sup" data-v="' + esc(n) + '">' + L('بيانات المورد', 'Supplier details') + '</button><button class="btn sm primary" data-act="new-ship" data-v="' + esc(n) + '">' + L('+ أمر شراء', '+ New PO') + '</button>' : '') + '</footer></article>';
     }).join('') + '</div>';
     return h;
@@ -3956,6 +4012,120 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
         return '<tr class="click" data-act="edit-ship" data-v="' + esc(s.id) + '" data-tab="ship"><td class="stripe st-' + STAGE_CLS[st] + '"><b class="num">' + esc(s.no || '—') + '</b></td><td>' + esc(s.supplier) + '</td><td class="num">' + esc(o.items.join(', ')) + '</td><td class="num">' + esc(s.eta || '—') + '</td><td class="num">' + (o.applyBy ? esc(o.applyFrom) + ' – ' + esc(o.applyBy) : '—') + '</td><td>' + what + '</td></tr>';
       }).join('') + '</tbody></table></div></div>';
   }
+  /* Alerts page (owner 2026-12-22): one list of everything that needs action, filtered by role.
+     admin sees every category; manager everything except payments and transfers; operations its own tasks + transfers;
+     view only its own tasks. Computed live from the data, so an alert disappears once the cause is fixed. */
+  var AL_CATS = [['items', 'الأصناف والمخزون', 'Items & stock'], ['permits', 'تصاريح الغذاء والدواء', 'SFDA permits'], ['ships', 'الشحنات', 'Shipments'], ['pay', 'المدفوعات', 'Payments'], ['claims', 'مطالبات الموردين', 'Supplier claims'], ['tasks', 'المهام', 'Tasks'], ['transfers', 'توزيع المخزون', 'Stock transfers'], ['data', 'البيانات', 'Data']];
+  var AL_ROLE = { admin: ['items', 'permits', 'ships', 'pay', 'claims', 'tasks', 'transfers', 'data'], manager: ['items', 'permits', 'ships', 'claims', 'tasks', 'data'], operations: ['tasks', 'transfers'], none: ['tasks'] };
+  var AL_SEV = [['عاجل', 'Urgent', 'crit'], ['تنبيه', 'Warning', 'urg'], ['للعلم', 'For info', 'acc']];
+  var AL_C = {};
+  function alCats() { return AL_ROLE[S.role] || AL_ROLE.none; }
+  function alList() {
+    var key = [S.role, S.uid, todayIso(), LANG].join('|');
+    if (AL_C.key === key && AL_C.plan === D.plan && AL_C.sh === S.shipments && AL_C.tk === S.tasks && AL_C.set === S.settings) return AL_C.list;
+    var ok = {}, out = [], td = E.dayNum(todayIso());
+    alCats().forEach(function (c) { ok[c] = 1; });
+    function add(cat, sev, t, d, act, when) { out.push({ cat: cat, sev: sev, t: t, d: d || '', act: act || null, when: when || '' }); }
+    function po(s, tab) { return { a: 'edit-ship', v: s.id, tab: tab || '' }; }
+    function cv(x) { return x === null || x === undefined ? '—' : f1(x); }
+    var rows = (D.plan && D.plan.rows) || [], open = S.shipments.filter(function (s) { var t = stOf(s); return t !== 'draft' && t !== 'received'; });
+    if (ok.data && S.settings.date) {
+      var age = td - E.dayNum(S.settings.date);
+      if (age > 7) add('data', age > 14 ? 0 : 1, L('ملف المخزون قديم', 'Stock file is out of date'), L('آخر تحديث ', 'Last update ') + S.settings.date + L(' (منذ ' + age + ' يوماً). ارفع ملف المخزون الكامل من دفترة.', ' (' + age + ' days ago). Upload the full Daftra stock file.'), { href: 'data' });
+      var miss = rows.filter(function (r) { return r.sku.stockMissing; }).length;
+      if (miss) add('data', 2, L('أكواد غير موجودة في ملف المخزون', 'Codes missing from the stock file'), miss + L(' صنف اعتُبر مخزونه صفراً.', ' items counted as zero stock.'), { href: 'home' });
+    }
+    if (ok.items) {
+      rows.forEach(function (r) {
+        if (r.sku.frozen) return;
+        var it = r.code + ' · ' + r.sku.name, act = { a: 'open-sku', v: r.code };
+        var base = L('التغطية ', 'Cover ') + cv(r.T) + L(' شهر', ' mo') + ' · ' + (r.Z !== null && r.Z !== undefined ? L('أقرب وارد ', 'next inbound ') + E.dayIso(r.Z) : L('لا يوجد وارد', 'nothing on order'));
+        if (r.rOut !== null && r.rOut !== undefined) add('items', 0, L('ينفد قبل وصول أي طلب: ', 'Runs out before any order can arrive: ') + it, runoutText(r), act, E.dayIso(r.rOut));
+        else if (r.AG === 'CRITICAL') add('items', 0, L('صنف حرج: ', 'Critical item: ') + it, base, act);
+        else if (r.AG === 'URGENT') add('items', 1, L('صنف عاجل: ', 'Urgent item: ') + it, base, act);
+        else if (r.tAlert) add('items', 1, L('ينزل تحت مخزون الأمان قبل وصول طلب جديد: ', 'Drops below safety stock before a new order arrives: ') + it, base + (r.tQty ? ' · ' + L('الكمية المقترحة ', 'suggested ') + f0(r.tQty) + ' CTN' : ''), act);
+      });
+      supNames().forEach(function (n) {
+        var a = ltActual(n); if (!a.n || a.diff === null || a.diff < 0.5) return;
+        add('items', 1, L('مدة التوريد في الخطة أقصر من الواقع: ', 'Plan lead time shorter than actual: ') + n, L('الفعلية ', 'Actual ') + f1(a.mo) + L(' شهر من ', ' mo from ') + a.n + L(' أمر، والخطة ', ' POs; the plan uses ') + f1(a.plan) + L(' شهر. قد يتأخر الطلب.', ' mo. Orders may be placed too late.'), { href: 'suppliers' });
+      });
+      ((D.plan && D.plan.suppliers) || []).filter(function (x) { return x.units > 0; }).forEach(function (x) {
+        add('items', 2, L('مورد يحتاج أمر شراء الآن: ', 'Supplier needs a PO now: ') + x.name, f0(x.suggested) + ' CTN', { href: 'plan' });
+      });
+    }
+    if (ok.permits) S.shipments.forEach(function (s) {
+      var o = pmInfo(s); if (!o) return;
+      var head = (s.no || '—') + ' · ' + s.supplier;
+      if (o.probs.length) add('permits', 0, L('مشكلة في تصريح ', 'SFDA permit problem: ') + head, o.probs.map(function (p) { return p[1]; }).join(' · '), po(s, 'ship'), s.eta);
+      else if (o.state === 'todo' && !o.early && o.daysToApply !== null && o.daysToApply <= 15) add('permits', 1, L('قدّم طلب التصريح: ', 'Apply for the SFDA permit: ') + head, L('قدّم بين ', 'Apply between ') + o.applyFrom + ' – ' + o.applyBy + L(' · الأصناف ', ' · items ') + o.items.join(', '), po(s, 'ship'), o.applyBy);
+    });
+    if (ok.ships) {
+      open.forEach(function (s) {
+        var st = stOf(s), head = (s.no || '—') + ' · ' + s.supplier, eta = E.dayNum(s.eta);
+        if (onOrder(s) && eta !== null && eta < td) add('ships', 0, L('فات موعد الوصول: ', 'Past its ETA: ') + head, 'ETA ' + s.eta + L(' (متأخر ' + (td - eta) + ' يوماً) · ', ' (' + (td - eta) + ' days late) · ') + SHIP_ST[st] + L('. سجّل الاستلام أو صحّح التاريخ.', '. Record receipt or correct the date.'), po(s, 'ship'), s.eta);
+        else if (onOrder(s) && eta !== null && eta - td <= 7) add('ships', 2, L('تصل خلال ' + (eta - td) + ' أيام: ', 'Arrives in ' + (eta - td) + ' days: ') + head, L('جهّز التخليص والاستلام.', 'Prepare clearance and receiving.'), po(s, 'ship'), s.eta);
+        var atPort = (st === 'port' || st === 'customs') && s.log && E.dayNum(s.log.port);
+        if (atPort && td - atPort > 3) add('ships', 1, L('في الميناء منذ ' + (td - atPort) + ' أيام: ', 'At the port for ' + (td - atPort) + ' days: ') + head, L('تابع التخليص قبل غرامات التأخير. ', 'Follow up clearance before demurrage starts. ') + SHIP_ST[st], po(s, 'ship'), s.log.port);
+        var gm = st === 'pending' ? [] : gateMiss(s, st);
+        if (gm.length) add('ships', 1, L('بيانات ناقصة لمرحلة ', 'Missing data for stage ') + SHIP_ST[st] + ': ' + head, gm.map(function (g) { return g.label; }).join(L('، ', ', ')), po(s, gm[0].tab));
+        if (st === 'pending') add('ships', 2, L('بانتظار الموافقة: ', 'Awaiting approval: ') + head, s.submittedAt ? L('أُرسل ', 'Submitted ') + String(s.submittedAt).slice(0, 10) : '', po(s));
+      });
+    }
+    if (ok.claims) S.shipments.forEach(function (s) {
+      if (s.claimStatus !== 'open') return;
+      var c = claimInfo(s);
+      add('claims', 1, L('مطالبة لم تُرسل للمورد: ', 'Claim not sent to the supplier: ') + (s.no || '—') + ' · ' + s.supplier, L('نقص ', 'Short ') + f0(c.short) + L(' · تالف ', ' · damaged ') + f0(c.dmg) + ' CTN' + (c.value ? ' · ' + f0(c.value) + ' ' + (s.currency || '') : ''), po(s, 'recv'), s.arrivedAt);
+    });
+    if (ok.pay) cashFlows(7).rows.forEach(function (f) {
+      if (f.src === 'planned') return;
+      var ty = CF_TYPES[f.type] || ['', ''], left = f.orig - td;
+      add('pay', f.over ? 0 : left <= 2 ? 1 : 2, (f.over ? L('دفعة متأخرة: ', 'Overdue payment: ') : L('دفعة مستحقة: ', 'Payment due: ')) + (f.po || '—') + ' · ' + f.sup, L(ty[0], ty[1]) + ' · ' + f0(f.amt) + L(' ر.س', ' SAR') + (f.term ? ' · ' + f.term : '') + (f.src === 'pending' ? L(' · بانتظار الموافقة', ' · awaiting approval') : ''), f.sid ? { a: 'edit-ship', v: f.sid, tab: f.type === 'dep' || f.type === 'bal' ? 'pay' : 'costs' } : null, E.dayIso(f.orig));
+    });
+    if (ok.tasks) (S.tasks || []).forEach(function (t) {
+      if (t.status === 'done') return;
+      var mine = t.to === S.uid, act = { a: 'tk-open', v: t.id }, d = t.due ? tkDays(t.due) : null;
+      if (mine) {
+        if (d !== null && d < 0) add('tasks', 0, L('مهمة متأخرة: ', 'Overdue task: ') + t.title, L('كان موعدها ', 'Was due ') + t.due, act, t.due);
+        else if (d !== null && d <= 1) add('tasks', 1, (d === 0 ? L('مهمة اليوم: ', 'Due today: ') : L('مهمة غداً: ', 'Due tomorrow: ')) + t.title, '', act, t.due);
+        else if (t.pri === 'high') add('tasks', 2, L('مهمة عاجلة مسندة لك: ', 'Urgent task assigned to you: ') + t.title, t.due ? L('الموعد ', 'Due ') + t.due : '', act, t.due);
+      } else if (tkSeeAll() && d !== null && d < 0) add('tasks', 1, L('مهمة متأخرة لدى ', 'Overdue task for ') + tkName(t.to) + ': ' + t.title, L('كان موعدها ', 'Was due ') + t.due, act, t.due);
+    });
+    if (ok.transfers) {
+      var mv = trPlan().moves || [], low = mv.filter(function (m) { return m.toBefore !== null && m.toBefore < 1; });
+      if (mv.length) add('transfers', low.length ? 1 : 2, L('نقل مقترح بين الفروع', 'Suggested moves between branches'), mv.length + L(' نقلة', ' moves') + (low.length ? L(' · ' + low.length + ' منها لفرع تغطيته أقل من شهر', ' · ' + low.length + ' to a branch with under 1 month of cover') : ''), { href: 'transfers' });
+    }
+    out.sort(function (a, b) { return a.sev - b.sev || String(a.when || '9999').localeCompare(String(b.when || '9999')); });
+    AL_C = { key: key, plan: D.plan, sh: S.shipments, tk: S.tasks, set: S.settings, list: out };
+    return out;
+  }
+  function alState() { return S.al || (S.al = { cat: '', sev: '', more: {} }); }
+  function alActAttr(a) {
+    if (!a) return '';
+    if (a.href) return canSee(ALIAS[a.href] ? ALIAS[a.href][0] : a.href) ? ' href="#' + a.href + '"' : '';
+    if (a.a === 'open-sku' && !canSee('plan')) return '';
+    if (a.a === 'edit-ship' && !canSee('orders')) return '';
+    return ' href="#" data-act="' + a.a + '" data-v="' + esc(a.v) + '"' + (a.tab ? ' data-tab="' + a.tab + '"' : '');
+  }
+  VIEW.alerts = function () {
+    var st = alState(), all = alList(), cats = alCats(), n = [0, 0, 0];
+    all.forEach(function (a) { n[a.sev]++; });
+    var list = all.filter(function (a) { return (!st.cat || a.cat === st.cat) && (st.sev === '' || a.sev === +st.sev); });
+    var h = '<div class="head"><div><h1>' + L('التنبيهات', 'Alerts') + '</h1><p>' + L('كل ما يحتاج إجراء الآن حسب صلاحيتك. يختفي التنبيه تلقائياً عند معالجة سببه.', 'Everything that needs action now, for your role. An alert disappears by itself once its cause is fixed.') + '</p></div></div>';
+    h += '<div class="tiles">' + AL_SEV.map(function (x, i) { return '<a href="#" class="tile ' + x[2] + ' al-tile' + (st.sev === String(i) ? ' on' : '') + '" data-act="al-sev" data-v="' + i + '"><div class="k">' + L(x[0], x[1]) + '</div><div class="v num">' + n[i] + '</div><div class="s">' + L('اضغط للتصفية', 'click to filter') + '</div></a>'; }).join('') + '</div>';
+    h += '<div class="chips" style="margin:4px 0 12px"><button class="chip" data-act="al-cat" data-v="" aria-pressed="' + !st.cat + '">' + L('الكل', 'All') + ' <span class="num">' + all.length + '</span></button>' +
+      AL_CATS.filter(function (c) { return cats.indexOf(c[0]) >= 0; }).map(function (c) { var k = all.filter(function (a) { return a.cat === c[0]; }).length; return '<button class="chip" data-act="al-cat" data-v="' + c[0] + '" aria-pressed="' + (st.cat === c[0]) + '">' + L(c[1], c[2]) + ' <span class="num">' + k + '</span></button>'; }).join('') + '</div>';
+    if (!list.length) return h + '<div class="card"><div class="empty">' + (all.length ? L('لا توجد تنبيهات بهذه التصفية.', 'No alerts match this filter.') : L('لا يوجد ما يحتاج إجراء الآن.', 'Nothing needs action right now.')) + '</div></div>';
+    AL_CATS.forEach(function (c) {
+      var rows = list.filter(function (a) { return a.cat === c[0]; }); if (!rows.length) return;
+      var lim = st.more[c[0]] ? rows.length : 12;
+      h += '<div class="card"><header><h2>' + L(c[1], c[2]) + ' <span class="muted num">' + rows.length + '</span></h2></header><ul class="al-list">' +
+        rows.slice(0, lim).map(function (a) {
+          var at = alActAttr(a.act);
+          return '<li class="al-' + AL_SEV[a.sev][2] + '"><span class="al-dot" title="' + esc(L(AL_SEV[a.sev][0], AL_SEV[a.sev][1])) + '"></span><div class="al-b"><b>' + esc(a.t) + '</b>' + (a.d ? '<span class="muted small">' + esc(a.d) + '</span>' : '') + '</div>' + (a.when ? '<span class="num muted small al-w">' + esc(a.when) + '</span>' : '') + (at ? '<a class="btn sm"' + at + '>' + L('فتح', 'Open') + '</a>' : '') + '</li>';
+        }).join('') + '</ul>' + (rows.length > lim ? '<footer><button class="btn sm" data-act="al-more" data-v="' + c[0] + '">' + L('عرض الكل (' + rows.length + ')', 'Show all (' + rows.length + ')') + '</button></footer>' : '') + '</div>';
+    });
+    return h;
+  };
   var CLAIM = { '': ['لا توجد مطالبة', 'No claim'], open: ['مفتوحة – لم تُرسل', 'Open – not sent'], sent: ['أُرسلت للمورد', 'Sent to supplier'], settled: ['سُوّيت', 'Settled'] };
   function claimInfo(d) {
     var o = { short: 0, dmg: 0, value: 0, rows: [] };
@@ -4549,6 +4719,17 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     },
     'ship-filter': function (el) { S.shipFilter = el.dataset.v; render(); },
     'new-ship': function (el) { S.editor = newPo(el && el.dataset.v ? el.dataset.v : ''); S.poTab = 'items'; if (S.view !== 'orders') location.hash = '#orders'; else render(); },
+    'lt-ask': function (el) { S.ltAsk = el.dataset.v; render(); },
+    'lt-no': function () { S.ltAsk = null; render(); },
+    'lt-yes': function (el) {
+      var n = el.dataset.v, m = +el.dataset.m, a = ltActual(n); S.ltAsk = null;
+      if (!(m > 0) || !a.rows.length) return render();
+      write(function () { return Promise.all(a.rows.map(function (r) { return S.db.doc('skus/' + r.code).update({ lt: m }); })); }).then(function () { toast(L('تم تحديث مدة التوريد لـ ' + a.rows.length + ' صنف', 'Lead time updated for ' + a.rows.length + ' items')); }).catch(fail);
+      render();
+    },
+    'al-cat': function (el, ev) { ev.preventDefault(); alState().cat = el.dataset.v; render(); },
+    'al-sev': function (el, ev) { ev.preventDefault(); var st = alState(); st.sev = st.sev === el.dataset.v ? '' : el.dataset.v; render(); },
+    'al-more': function (el, ev) { ev.preventDefault(); alState().more[el.dataset.v] = 1; render(); },
     'edit-ship': function (el, ev) { ev.preventDefault(); openPo(el.dataset.v, el.dataset.tab); hideSearch(); },
     'close-ship': function () { S.editor = null; S.confirmMove = null; render(); },
     'ship-from-plan': function (el) {
