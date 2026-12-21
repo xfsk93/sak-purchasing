@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261221125849">
+<meta name="sak-build" content="20261221130443">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3844,12 +3844,13 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
         '</div><div class="field" style="margin-top:10px"><span>' + L('أرقام الحاويات', 'Container numbers') + '</span><input type="text" id="e-ctrnos" data-e="ctrNos" class="ltr" value="' + esc(d.ctrNos || '') + '"' + ro + '></div>' +
         (Object.keys(d.log || {}).length ? '<h3 style="margin:16px 0 6px">' + L('سجل المراحل', 'Stage history') + '</h3><div class="kv">' + STAGES.filter(function (k) { return d.log[k]; }).map(function (k) { return '<div><span>' + SHIP_ST[k] + '</span><b class="num">' + esc(d.log[k]) + '</b></div>'; }).join('') + '</div>' : '') + '</div></div>';
       if (pmNeeds(d)) {
-        var po = pmInfo(d) || { items: pmItems(d), applyBy: d.eta ? E.dayIso(E.dayNum(d.eta) - PM_LEAD) : '', valid: pmValid(d), probs: [] };
+        var po = pmInfo(d) || { items: pmItems(d), applyBy: pmAdd(d.eta, -PM_LEAD), applyFrom: pmAdd(d.eta, -(PM_LEAD + PM_VALID)), expIssue: pmExpIssue(d), valid: pmValid(d), validEst: pmValid(d), probs: [] };
         h += '<div class="card"><header><h2>' + L('تصريح استيراد هيئة الغذاء والدواء', 'SFDA import permit') + '</h2>' + pmTag(d) + '</header><div class="body">' +
           '<p class="note small" style="margin:0 0 10px">' + L('أصناف هذا الأمر تحتاج تصريحاً من الهيئة قبل وصول الشحنة: ', 'Items on this PO need an SFDA permit before the shipment arrives: ') + '<b class="num">' + esc(po.items.join(', ')) + '</b>. ' +
-          L('قدّم الطلب قبل الوصول بـ ' + PM_LEAD + ' يوماً على الأقل. التصريح لاستخدام واحد وصالح ' + PM_VALID + ' يوماً من الإصدار.', 'Apply at least ' + PM_LEAD + ' days before arrival. A permit is for one use only and is valid ' + PM_VALID + ' days from issue.') + '</p>' +
+          L('الهيئة تحتاج ' + PM_LEAD + ' يوماً لإصدار التصريح، والتصريح لاستخدام واحد وصالح ' + PM_VALID + ' يوماً من الإصدار. لذلك قدّم بين ' + (PM_LEAD + PM_VALID) + ' و' + PM_LEAD + ' يوماً قبل الوصول.', 'The ministry takes ' + PM_LEAD + ' days to issue the permit; it is for one use only and valid ' + PM_VALID + ' days from issue. So apply between ' + (PM_LEAD + PM_VALID) + ' and ' + PM_LEAD + ' days before arrival.') + '</p>' +
           '<div class="grid">' +
-          fld(L('قدّم قبل', 'Apply by'), '<input type="text" value="' + esc(po.applyBy || L('أدخل ETA', 'enter the ETA')) + '" disabled>') +
+          fld(L('فترة التقديم', 'Apply between'), '<input type="text" value="' + esc(po.applyBy ? po.applyFrom + ' – ' + po.applyBy : L('أدخل ETA', 'enter the ETA')) + '" disabled>') +
+          (d.permitApplied && !d.permitIssued ? fld(L('الإصدار المتوقع', 'Expected issue'), '<input type="text" value="' + esc(po.expIssue) + '" disabled>') : '') +
           fld(L('تاريخ التقديم', 'Applied on'), '<input type="date" id="e-pmapp" data-e="permitApplied" value="' + esc(d.permitApplied || '') + '"' + ro + '>') +
           fld(L('رقم التصريح', 'Permit No.'), '<input type="text" id="e-pmno" data-e="permitNo" class="ltr" value="' + esc(d.permitNo || '') + '"' + ro + '>') +
           fld(L('تاريخ الإصدار', 'Issued on'), '<input type="date" id="e-pmiss" data-e="permitIssued" value="' + esc(d.permitIssued || '') + '"' + ro + '>') +
@@ -3908,18 +3909,26 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   var SFDA_ST = { '': ['لم يبدأ', 'Not started'], submitted: ['مُقدَّم', 'Submitted'], inspection: ['تحت الفحص', 'Under inspection'], lab: ['فحص مختبر', 'Lab test'], released: ['مُفرَج عنه', 'Released'], rejected: ['مرفوض', 'Rejected'] };
   var PAY_TYPES = { transfer: ['تحويل', 'Transfer'], support: ['دعم من المورد', 'Supplier support'] };
   /* SFDA import permit (owner 2026-12-21): items such as tuna need a ministry permit before the shipment arrives. Apply at least
-     PM_LEAD days before ETA; one use only (one PO per permit number); valid PM_VALID days from issue. */
-  var PM_LEAD = 45, PM_VALID = 60;
+     PM_LEAD days before ETA (the ministry's processing time); one use only (one PO per permit number); valid PM_VALID days from issue. */
+  var PM_LEAD = 45, PM_VALID = 60;   // PM_LEAD = ministry processing days
   function pmNeeds(d) { return (d.lines || []).some(function (l) { var k = D.skuBy[String(l.code || '').trim()]; return !!(k && k.sfda); }); }
   function pmItems(d) { return (d.lines || []).map(function (l) { return String(l.code || '').trim(); }).filter(function (c) { var k = D.skuBy[c]; return k && k.sfda; }); }
-  function pmValid(d) { return d.permitValid || (d.permitIssued ? E.dayIso(E.dayNum(d.permitIssued) + PM_VALID) : ''); }
+  function pmAdd(iso, n) { return iso ? E.dayIso(E.dayNum(iso) + n) : ''; }
+  /* Owner 2026-12-21: 45 days is how long the ministry takes to issue the permit. So apply by ETA − 45; the permit is then
+     expected on applied + 45 and is valid 60 days from issue. Applying earlier than ETA − 105 makes it expire before arrival. */
+  function pmExpIssue(d) { return d.permitIssued || pmAdd(d.permitApplied, PM_LEAD); }
+  function pmValid(d) { return d.permitValid || (d.permitIssued ? pmAdd(d.permitIssued, PM_VALID) : ''); }
   function pmInfo(d) {
     if (!pmNeeds(d) || stOf(d) === 'received') return null;
-    var today = E.dayNum(todayIso()), o = { items: pmItems(d), applyBy: d.eta ? E.dayIso(E.dayNum(d.eta) - PM_LEAD) : '', valid: pmValid(d), probs: [] };
+    var today = E.dayNum(todayIso()), eta = d.eta ? E.dayNum(d.eta) : null;
+    var o = { items: pmItems(d), applyBy: pmAdd(d.eta, -PM_LEAD), applyFrom: pmAdd(d.eta, -(PM_LEAD + PM_VALID)), expIssue: pmExpIssue(d), valid: pmValid(d), probs: [] };
+    o.validEst = o.valid || (o.expIssue ? pmAdd(o.expIssue, PM_VALID) : '');   // projected while waiting for the ministry
     o.state = d.permitIssued ? 'issued' : d.permitApplied ? 'applied' : 'todo';
     o.daysToApply = o.applyBy ? E.dayNum(o.applyBy) - today : null;
-    if (o.state === 'todo' && o.daysToApply !== null && o.daysToApply < 0) o.probs.push(['late', L('فات موعد التقديم', 'Past the apply-by date')]);
-    if (o.valid && d.eta && E.dayNum(o.valid) < E.dayNum(d.eta)) o.probs.push(['exp', L('ينتهي التصريح قبل الوصول', 'Permit expires before arrival')]);
+    o.early = o.state === 'todo' && o.applyFrom && today < E.dayNum(o.applyFrom);
+    if (o.state === 'todo' && o.daysToApply !== null && o.daysToApply < 0) o.probs.push(['late', L('فات موعد التقديم: لن يصدر التصريح قبل الوصول', 'Past the apply-by date: the permit will not be ready before arrival')]);
+    if (o.state === 'applied' && eta !== null && E.dayNum(o.expIssue) > eta) o.probs.push(['slow', L('قُدّم متأخراً: يُتوقع صدور التصريح ', 'Applied late: permit expected ') + o.expIssue + L(' بعد الوصول', ', after arrival')]);
+    if (o.validEst && eta !== null && E.dayNum(o.validEst) < eta) o.probs.push(['exp', o.state === 'issued' ? L('ينتهي التصريح قبل الوصول', 'Permit expires before arrival') : L('قُدّم مبكراً: سينتهي التصريح قبل الوصول', 'Applied too early: the permit would expire before arrival')]);
     if (o.valid && E.dayNum(o.valid) < today) o.probs.push(['gone', L('التصريح منتهي', 'Permit has expired')]);
     var no = String(d.permitNo || '').trim().toLowerCase();
     if (no) { var dup = S.shipments.filter(function (x) { return x.id !== d.id && String(x.permitNo || '').trim().toLowerCase() === no; })[0]; if (dup) { o.dup = dup; o.probs.push(['dup', L('رقم التصريح مستخدم في ', 'Permit number already used on ') + (dup.no || '—')]); } }
@@ -3929,7 +3938,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     var o = pmInfo(s); if (!o) return '';
     if (o.probs.length) return '<span class="tag bad" title="' + esc(o.probs.map(function (p) { return p[1]; }).join(' · ')) + '">' + L('تصريح الغذاء والدواء', 'SFDA permit') + ' !</span>';
     if (o.state === 'issued') return '<span class="tag good">' + L('التصريح صادر', 'permit issued') + '</span>';
-    return '<span class="tag warn" title="' + esc(o.applyBy ? L('قدّم قبل ', 'Apply by ') + o.applyBy : '') + '">' + (o.state === 'applied' ? L('التصريح مُقدَّم', 'permit applied') : L('يحتاج تصريح', 'needs permit')) + '</span>';
+    return '<span class="tag warn" title="' + esc(o.state === 'applied' ? L('متوقع ', 'Expected ') + o.expIssue : o.applyBy ? L('قدّم بين ', 'Apply between ') + o.applyFrom + ' – ' + o.applyBy : '') + '">' + (o.state === 'applied' ? L('التصريح مُقدَّم', 'permit applied') : L('يحتاج تصريح', 'needs permit')) + '</span>';
   }
   function sfdaTag(s) {
     if (!s || !s.sfdaStatus || !SFDA_ST[s.sfdaStatus]) return '';
@@ -3941,10 +3950,10 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       return x.o && (x.o.probs.length || (x.o.state === 'todo' && x.o.daysToApply !== null && x.o.daysToApply <= 15) || (x.o.state === 'applied' && x.s.eta && E.dayNum(x.s.eta) - E.dayNum(todayIso()) <= 30));
     }).sort(function (a, b) { return String(a.o.applyBy || '9').localeCompare(String(b.o.applyBy || '9')); });
     if (!rows.length) return '';
-    return '<div class="card"><header><h2>' + L('تصاريح هيئة الغذاء والدواء', 'SFDA import permits') + '</h2></header><div class="scroll"><table><thead><tr><th>' + L('الأمر', 'PO') + '</th><th>' + L('المورد', 'Supplier') + '</th><th>' + L('الأصناف', 'Items') + '</th><th>' + L('الوصول ETA', 'ETA') + '</th><th>' + L('قدّم قبل', 'Apply by') + '</th><th>' + L('الحالة', 'Status') + '</th></tr></thead><tbody>' +
+    return '<div class="card"><header><h2>' + L('تصاريح هيئة الغذاء والدواء', 'SFDA import permits') + '</h2></header><div class="scroll"><table><thead><tr><th>' + L('الأمر', 'PO') + '</th><th>' + L('المورد', 'Supplier') + '</th><th>' + L('الأصناف', 'Items') + '</th><th>' + L('الوصول ETA', 'ETA') + '</th><th>' + L('فترة التقديم', 'Apply between') + '</th><th>' + L('الحالة', 'Status') + '</th></tr></thead><tbody>' +
       rows.map(function (x) {
-        var s = x.s, o = x.o, st = stOf(s), what = o.probs.length ? '<b style="color:var(--crit)">' + esc(o.probs.map(function (p) { return p[1]; }).join(' · ')) + '</b>' : o.state === 'applied' ? L('مُقدَّم – بانتظار الإصدار', 'Applied – waiting for the permit') : L('قدّم الطلب الآن', 'Apply now');
-        return '<tr class="click" data-act="edit-ship" data-v="' + esc(s.id) + '" data-tab="ship"><td class="stripe st-' + STAGE_CLS[st] + '"><b class="num">' + esc(s.no || '—') + '</b></td><td>' + esc(s.supplier) + '</td><td class="num">' + esc(o.items.join(', ')) + '</td><td class="num">' + esc(s.eta || '—') + '</td><td class="num">' + esc(o.applyBy || '—') + '</td><td>' + what + '</td></tr>';
+        var s = x.s, o = x.o, st = stOf(s), what = o.probs.length ? '<b style="color:var(--crit)">' + esc(o.probs.map(function (p) { return p[1]; }).join(' · ')) + '</b>' : o.state === 'applied' ? L('مُقدَّم – متوقع الإصدار ', 'Applied – permit expected ') + '<span class="num">' + esc(o.expIssue) + '</span>' : L('قدّم الطلب الآن', 'Apply now');
+        return '<tr class="click" data-act="edit-ship" data-v="' + esc(s.id) + '" data-tab="ship"><td class="stripe st-' + STAGE_CLS[st] + '"><b class="num">' + esc(s.no || '—') + '</b></td><td>' + esc(s.supplier) + '</td><td class="num">' + esc(o.items.join(', ')) + '</td><td class="num">' + esc(s.eta || '—') + '</td><td class="num">' + (o.applyBy ? esc(o.applyFrom) + ' – ' + esc(o.applyBy) : '—') + '</td><td>' + what + '</td></tr>';
       }).join('') + '</tbody></table></div></div>';
   }
   var CLAIM = { '': ['لا توجد مطالبة', 'No claim'], open: ['مفتوحة – لم تُرسل', 'Open – not sent'], sent: ['أُرسلت للمورد', 'Sent to supplier'], settled: ['سُوّيت', 'Settled'] };
