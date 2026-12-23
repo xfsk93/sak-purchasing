@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261221225738">
+<meta name="sak-build" content="20261223110201">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3009,7 +3009,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       ['orders', n(function (s) { var t = stOf(s); return t === 'approved' || t === 'production'; }), L('عند المورد', 'With supplier'), L('معتمد أو قيد التجهيز', 'approved or in preparation')],
       ['tracking', n(function (s) { var t = stOf(s); return t === 'transit' || t === 'port' || t === 'customs'; }), L('في الطريق', 'On the way'), L('بحر، ميناء، تخليص', 'sea, port, customs')],
       ['orders', n(function (s) { return stOf(s) === 'received'; }), L('مستلمة', 'Received'), L('دخلت المخزون', 'in stock')],
-      ['payments', f0(bal), L('مستحق للموردين', 'Owed to suppliers'), L('ر.س', 'SAR')]
+      ['payments', f0(bal), L('رصيد الموردين غير المدفوع', 'Unpaid supplier balance'), L('ر.س', 'SAR')]
     ];
     return '<div class="pipe">' + steps.map(function (x, i) { return '<a href="#' + x[0] + '" class="p' + i + '"><span class="pn num">' + x[1] + '</span><span class="pt">' + x[2] + '</span><span class="ps">' + x[3] + '</span></a>'; }).join('') + '</div>';
   }
@@ -3351,15 +3351,17 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     t.split(/[;؛\n،]|,(?!\d)/).forEach(function (p) {
       p = p.trim(); if (!p) return;
       var lo = p.toLowerCase(), pm = /(\d+(?:\.\d+)?)\s*%/.exec(p), pct = pm ? Math.min(100, +pm[1]) : null;
-      var dm = /(\d+)\s*(?:days?|يوم|أيام)\s*(?:from|after|of|من|بعد)?\s*(etd|eta|b\/?l|docs?|documents?|الشحن|الوصول|المستندات)/i.exec(p), ev, days = 0;
-      if (dm) { var w = dm[2].toLowerCase(); ev = /etd|b\/?l|الشحن/.test(w) ? 'etd' : /eta|الوصول/.test(w) ? 'eta' : 'docs'; days = +dm[1]; }
+      var dm = /(\d+)\s*(?:days?|يوم(?:اً|ا)?|أيام)\s*(?:date\s+)?(?:from|after|of|من|بعد)?\s*(?:the\s+)?(?:date\s+(?:of|from)\s+)?(?:the\s+)?(etd|eta|b\/?l|docs?|documents?|arrival|الشحن|الوصول|المستندات)/i.exec(p), nd = /(\d+)\s*(?:days?|يوم|أيام)/i.exec(p), ev, days = 0, vague = false;
+      if (dm) { var w = dm[2].toLowerCase(); ev = /etd|b\/?l|الشحن/.test(w) ? 'etd' : /eta|arrival|الوصول/.test(w) ? 'eta' : 'docs'; days = +dm[1]; }
       else if (/against\s+doc|document|\bdocs?\b|مستندات/.test(lo)) ev = 'docs';
-      else if (/\betd\b|shipment|الشحن/.test(lo)) ev = 'etd';
+      else if (/\betd\b|\bb\/?l\b|shipment|الشحن/.test(lo)) ev = 'etd';
       else if (/\beta\b|arrival|الوصول/.test(lo)) ev = 'eta';
       else if (/advance|deposit|مقدم/.test(lo)) ev = 'order';
+      else if (nd) { ev = 'eta'; vague = true; }   // "after 45 days" without saying from what: poTerms takes the start from the supplier card (owner 2026-12-23)
       else ev = out.length ? 'docs' : 'order';
+      if (!dm && nd) days = +nd[1];
       if (pct === null) { if (/balance|remain|rest|باقي|الباقي/.test(lo)) pct = Math.max(0, 100 - sum); else return; }
-      out.push({ pct: pct, ev: ev, days: days, adv: /advance|deposit|مقدم/.test(lo) || ev === 'order', flex: /flexible|مرن/.test(lo) }); sum += pct;
+      out.push({ pct: pct, ev: ev, days: days, adv: /advance|deposit|مقدم/.test(lo) || ev === 'order', flex: /flexible|مرن/.test(lo), vague: vague }); sum += pct;
     });
     if (!out.length) return null;
     if (sum < 99.99) out.push({ pct: 100 - sum, ev: 'docs', days: 0 });
@@ -3379,6 +3381,10 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   }
   function poTerms(s) {
     var own = parseTerms(s.payTerms);
+    if (own && own.some(function (x) { return x.vague; })) {   // keep the PO's days; the start (ETA, ETD, documents) comes from the supplier card
+      var card = (parseTerms(supDoc(s.supplier).payTerms) || []).filter(function (x) { return !x.adv && !x.vague; }), c = card.filter(function (x) { return x.days > 0; })[0] || card[0];
+      if (c) own = own.map(function (x) { return x.vague ? Object.assign({}, x, { ev: c.ev, flex: x.flex || c.flex }) : x; });
+    }
     if (own && hasTiming(s.payTerms)) return { tr: own, src: 'po' };
     var sup = supTerms(s.supplier);
     if (sup.src === 'sup' || !own) return sup;
@@ -3432,26 +3438,36 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     });
     return { cost: g > 0 ? c / g : 0, costKnown: g > 0, uplift: g2 > 0 ? l2 / g2 - 1 : 0 };
   }
+  function poEvents(s) {   // day numbers a payment term can start from
+    var Dt = calToday(), t = stOf(s), tr = Math.max(0, N(S.settings.cfTransit)), bd = Math.max(0, N(S.settings.cfBalDays));
+    var eta = E.dayNum(s.eta), etd = E.dayNum(s.etd), docs = E.dayNum(s.docsAt);
+    var order = t === 'pending' ? Dt : (E.dayNum(s.orderDate) || E.dayNum(String(s.approvedAt || '').slice(0, 10)) || Dt);
+    if (eta === null) eta = etd !== null ? etd + tr : Math.max(Dt, order) + 60;
+    if (etd === null) etd = eta - tr;
+    if (docs === null) docs = E.dayNum(s.etd) !== null ? etd + 7 : eta - bd;
+    return { order: order, etd: etd, docs: docs, eta: eta };
+  }
+  function splitTerms(terms, ev, goods, paid, minDay) {   // unpaid part of each tranche with its due day; payments clear the earliest first
+    var list = terms.tr.map(function (x) { return { x: x, day: Math.max(minDay || -1e9, ev[x.ev] + (x.days || 0)), amt: goods * x.pct / 100 }; }).sort(function (a, b) { return a.day - b.day; });
+    list.forEach(function (q) { var use = Math.min(paid, q.amt); paid -= use; q.amt -= use; });
+    return list;
+  }
+  function poDue(s, pi) { return pi.priced ? splitTerms(poTerms(s), poEvents(s), pi.totalSar, Math.max(0, pi.paidSar + pi.supportSar)).filter(function (q) { return q.amt > 0.5; }) : []; }
   function cashFlows(horizon) {
     var Dt = calToday(), end = Dt + horizon, R = cfRatios(), bd = Math.max(0, N(S.settings.cfBalDays)), out = [], noPrice = [];
     var vat = N(S.settings.vatPct) / 100, duty = N(S.settings.dutyPct) / 100;
     function add(day, o) { if (!(o.amt > 0.5)) return; o.over = day < Dt; o.due = o.over ? Dt : day; o.orig = day; if (o.due <= end) out.push(o); }
     var tr = Math.max(0, N(S.settings.cfTransit));
     function tranches(terms, ev, goods, paid, base, minDay) {
-      var list = terms.tr.map(function (x) { return { x: x, day: Math.max(minDay || -1e9, ev[x.ev] + (x.days || 0)), amt: goods * x.pct / 100 }; }).sort(function (a, b) { return a.day - b.day; });
-      list.forEach(function (q) { var use = Math.min(paid, q.amt); paid -= use; q.amt -= use; add(q.day, Object.assign({ type: q.x.adv ? 'dep' : 'bal', amt: q.amt, term: trancheTxt(q.x) }, base)); });
+      splitTerms(terms, ev, goods, paid, minDay).forEach(function (q) { add(q.day, Object.assign({ type: q.x.adv ? 'dep' : 'bal', amt: q.amt, term: trancheTxt(q.x) }, base)); });
     }
     S.shipments.forEach(function (s) {
       var t = stOf(s); if (t === 'draft') return;
       var LC = D.landed[s.id] || E.computeLanded(s, D.skuBy, S.settings.dutyPct), T = LC.totals, pi = payInfo(s, LC);
       if (!(T.goods > 0)) { if (t !== 'received') noPrice.push(s.no || s.id); return; }
       var terms = poTerms(s), base = { po: s.no || s.id, sid: s.id, sup: s.supplier || '', src: t === 'pending' ? 'pending' : 'firm', tsrc: terms.src };
-      var eta = E.dayNum(s.eta), etd = E.dayNum(s.etd), docs = E.dayNum(s.docsAt);
-      var order = t === 'pending' ? Dt : (E.dayNum(s.orderDate) || E.dayNum(String(s.approvedAt || '').slice(0, 10)) || Dt);
-      if (eta === null) eta = etd !== null ? etd + tr : Math.max(Dt, order) + 60;
-      if (etd === null) etd = eta - tr;
-      if (docs === null) docs = E.dayNum(s.etd) !== null ? etd + 7 : eta - bd;
-      tranches(terms, { order: order, etd: etd, docs: docs, eta: eta }, T.goods, Math.max(0, pi.paidSar + pi.supportSar), base);
+      var ev = poEvents(s), eta = ev.eta;
+      tranches(terms, ev, T.goods, Math.max(0, pi.paidSar + pi.supportSar), base);
       if (t !== 'received') {
         /* Paid flags (owner 2026-12-09): a cost line or the duty marked paid leaves the forecast even before the PO is received. */
         var paidC = LC.costs.reduce(function (a, c) { return a + (c.cost.paid ? c.amountSar : 0); }, 0);
@@ -3631,15 +3647,19 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     return h;
   };
 
+  function dueTag(n) {
+    return n < 0 ? '<span class="tag bad">' + L('متأخر ' + (-n) + ' يوم', (-n) + ' days overdue') + '</span>' : n === 0 ? '<span class="tag bad">' + L('اليوم', 'today') + '</span>' : '<span class="tag' + (n <= 30 ? ' warn' : '') + '">' + L('بعد ' + n + ' يوم', 'in ' + n + ' days') + '</span>';
+  }
   VIEW.payments = function () {
-    var rows = S.shipments.filter(function (s) { var t = stOf(s); return t !== 'draft' && t !== 'pending'; }).map(function (s) { return { s: s, pi: payInfo(s) }; });
+    var rows = S.shipments.filter(function (s) { var t = stOf(s); return t !== 'draft' && t !== 'pending'; }).map(function (s) { var pi = payInfo(s); return { s: s, pi: pi, due: poDue(s, pi) }; });
+    var td = calToday(), now = 0, soon = 0; rows.forEach(function (r) { r.due.forEach(function (q) { if (q.day <= td) now += q.amt; else if (q.day - td <= 30) soon += q.amt; }); });
     var due = rows.filter(function (r) { return r.pi.priced && r.pi.bal > 0.005; }), bal = due.reduce(function (a, r) { return a + r.pi.balSar; }, 0), paid = rows.reduce(function (a, r) { return a + r.pi.paidSar; }, 0);
     var h = '<div class="head"><div><h1>' + L('المدفوعات', 'Payments') + '</h1><p>' + L('ما دُفع وما بقي للموردين عن قيمة البضاعة.', 'What has been paid and what is still owed to suppliers for goods.') + '</p></div></div>';
-    h += '<div class="tiles">' + tile(L('مستحق للموردين', 'Owed to suppliers'), f0(bal), L('ر.س', 'SAR'), 'crit') + tile(L('أوامر عليها رصيد', 'POs with a balance'), f0(due.length), '', 'urg') + tile(L('إجمالي المدفوع', 'Total paid'), f0(paid), L('ر.س', 'SAR'), 'acc') + tile(L('أوامر بدون أسعار', 'POs without prices'), f0(rows.filter(function (r) { return !r.pi.priced; }).length), L('لا يُحسب رصيدها', 'no balance calculated'), '') + '</div>';
+    h += '<div class="tiles">' + tile(L('مستحق الآن', 'Due now'), f0(now), L('ر.س · حان موعده ولم يُدفع', 'SAR · date reached, not paid'), 'crit') + tile(L('يستحق خلال 30 يوماً', 'Due within 30 days'), f0(soon), L('ر.س', 'SAR'), 'urg') + tile(L('إجمالي الرصيد غير المدفوع', 'Total unpaid balance'), f0(bal), L('ر.س · ' + due.length + ' أمر، يشمل ما لم يحن موعده', 'SAR · ' + due.length + ' POs, including not yet due'), '') + tile(L('إجمالي المدفوع', 'Total paid'), f0(paid), L('ر.س', 'SAR'), 'acc') + tile(L('أوامر بدون أسعار', 'POs without prices'), f0(rows.filter(function (r) { return !r.pi.priced; }).length), L('لا يُحسب رصيدها', 'no balance calculated'), '') + '</div>';
     if (!rows.length) return h + '<div class="card"><div class="empty">' + L('لا توجد أوامر معتمدة بعد.', 'No approved POs yet.') + '</div></div>';
-    rows.sort(function (a, b) { return (b.pi.priced ? b.pi.balSar : -1) - (a.pi.priced ? a.pi.balSar : -1); });
-    h += '<div class="card"><div class="scroll"><table><thead><tr><th>' + L('الأمر', 'PO') + '</th><th>' + L('المورد', 'Supplier') + '</th><th>' + L('المرحلة', 'Stage') + '</th><th>' + L('شروط الدفع', 'Terms') + '</th><th class="n">' + L('قيمة البضاعة', 'Goods value') + '</th><th class="n">' + L('المدفوع', 'Paid') + '</th><th class="n">' + L('الرصيد', 'Balance') + '</th><th class="n">' + L('الرصيد ر.س', 'Balance SAR') + '</th><th></th></tr></thead><tbody>' +
-      rows.map(function (r) { var s = r.s, st = stOf(s), pi = r.pi, cur = esc(s.currency || ''); return '<tr class="click" data-act="edit-ship" data-v="' + esc(s.id) + '" data-tab="pay"><td class="stripe st-' + STAGE_CLS[st] + '"><b class="num">' + esc(s.no || '—') + '</b></td><td>' + esc(s.supplier) + '</td><td><span class="pill st-' + STAGE_CLS[st] + '">' + SHIP_ST[st] + '</span></td><td>' + esc(s.payTerms || supDoc(s.supplier).payTerms || '—') + '</td><td class="n">' + (pi.priced ? f0(pi.total) + ' ' + cur : '—') + '</td><td class="n">' + (pi.paid ? f0(pi.paid) + ' ' + cur : '—') + '</td><td class="n"><b>' + (pi.priced ? f0(pi.bal) + ' ' + cur : '—') + '</b></td><td class="n">' + (pi.priced ? f0(pi.balSar) : '—') + '</td><td>' + payTag(pi) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+    rows.sort(function (a, b) { return (a.due.length ? a.due[0].day : 1e9) - (b.due.length ? b.due[0].day : 1e9) || b.pi.balSar - a.pi.balSar; });
+    h += '<div class="card"><div class="scroll"><table><thead><tr><th>' + L('الأمر', 'PO') + '</th><th>' + L('المورد', 'Supplier') + '</th><th>' + L('المرحلة', 'Stage') + '</th><th>' + L('شروط الدفع', 'Terms') + '</th><th class="n">' + L('قيمة البضاعة', 'Goods value') + '</th><th class="n">' + L('المدفوع', 'Paid') + '</th><th class="n">' + L('الرصيد', 'Balance') + '</th><th class="n">' + L('الرصيد ر.س', 'Balance SAR') + '</th><th>' + L('تاريخ الاستحقاق', 'Due date') + '</th><th></th></tr></thead><tbody>' +
+      rows.map(function (r) { var s = r.s, st = stOf(s), pi = r.pi, cur = esc(s.currency || ''); return '<tr class="click" data-act="edit-ship" data-v="' + esc(s.id) + '" data-tab="pay"><td class="stripe st-' + STAGE_CLS[st] + '"><b class="num">' + esc(s.no || '—') + '</b></td><td>' + esc(s.supplier) + '</td><td><span class="pill st-' + STAGE_CLS[st] + '">' + SHIP_ST[st] + '</span></td><td>' + esc(s.payTerms || supDoc(s.supplier).payTerms || '—') + '</td><td class="n">' + (pi.priced ? f0(pi.total) + ' ' + cur : '—') + '</td><td class="n">' + (pi.paid ? f0(pi.paid) + ' ' + cur : '—') + '</td><td class="n"><b>' + (pi.priced ? f0(pi.bal) + ' ' + cur : '—') + '</b></td><td class="n">' + (pi.priced ? f0(pi.balSar) : '—') + '</td><td>' + (r.due.length ? r.due.map(function (q) { return '<div style="white-space:nowrap" title="' + esc(trancheTxt(q.x)) + '"><span class="num">' + E.dayIso(q.day) + '</span> ' + dueTag(q.day - td) + (r.due.length > 1 ? ' <span class="num muted small">' + f0(q.amt) + '</span>' : '') + '</div>'; }).join('') : '—') + '</td><td>' + payTag(pi) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
     var pays = []; S.shipments.forEach(function (s) { (s.payments || []).forEach(function (p) { pays.push({ s: s, p: p }); }); });
     pays.sort(function (a, b) { return String(b.p.date || '').localeCompare(String(a.p.date || '')); });
     if (pays.length) h += '<div class="card"><header><h2>' + L('آخر الدفعات', 'Recent payments') + '</h2></header><div class="scroll"><table><thead><tr><th>' + L('التاريخ', 'Date') + '</th><th>' + L('الأمر', 'PO') + '</th><th>' + L('المورد', 'Supplier') + '</th><th class="n">' + L('المبلغ', 'Amount') + '</th><th>' + L('ملاحظة', 'Note') + '</th></tr></thead><tbody>' + pays.slice(0, 15).map(function (x) { return '<tr><td class="num">' + esc(x.p.date || '—') + '</td><td class="num">' + esc(x.s.no || '') + '</td><td>' + esc(x.s.supplier) + '</td><td class="n">' + f0(x.p.amount) + ' ' + esc(x.p.cur === 'SAR' ? 'SAR' : x.s.currency || '') + '</td><td>' + (x.p.type === 'support' ? '<span class="tag good">' + L('دعم من المورد', 'Supplier support') + '</span> ' : '') + esc(x.p.note || '') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
