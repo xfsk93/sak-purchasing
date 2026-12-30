@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261229180807">
+<meta name="sak-build" content="20261230065517">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -577,6 +577,16 @@ a.al-tile.on { outline: 2px solid var(--accent); outline-offset: 2px; }
 .linkish { border: 0; background: none; padding: 0; cursor: pointer; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 input.pp-over { outline: 2px solid var(--crit); outline-offset: -1px; }
 .cu-lim { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.pp .pp-band td { padding: 0; height: 24px; text-align: center; font-size: 11.5px; }
+.pp .pp-band th { font-size: 12px; color: var(--muted); }
+.pp .pp-sea span, .pp .pp-pay span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 4px; border-radius: 6px; color: var(--ink); }
+.pp .pp-sea { max-width: 0; }
+.pp .pp-sea.pre span { background: color-mix(in srgb, var(--hold) 40%, var(--surface)); font-weight: 600; }
+.pp .pp-sea.in span { background: color-mix(in srgb, var(--hold) 16%, var(--surface)); }
+.pp .pp-pay span { background: color-mix(in srgb, var(--next) 28%, var(--surface)); }
+.pp-tag { font-size: 10.5px; font-weight: 500; line-height: 1.5; padding: 0 5px; border-radius: 5px; margin-top: 3px; color: var(--ink); white-space: nowrap; }
+.pp-tag.sea { background: color-mix(in srgb, var(--hold) 34%, var(--surface)); }
+.pp-tag.pay { background: color-mix(in srgb, var(--next) 28%, var(--surface)); }
 
 </style>
 </head>
@@ -1390,9 +1400,9 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     o.net = net(o.max);
     if (!(C > 0)) { o.verdict = 'nocost'; return o; }
     o.profit = o.net - C; o.margin = o.net > 0 ? o.profit / o.net : null; o.breakEven = atNet(C);
-    o.safe = m < 1 ? Math.max(0, Math.floor(atNet(C / (1 - m)) * 100 + 1e-9) / 100) : 0; o.cap = o.safe < N(p.minPromo) ? 0 : o.safe;
+    o.safe = m < 1 ? Math.max(0, Math.floor(atNet(C / (1 - m)) * 100 + 1e-9) / 100) : 0; o.cap = Math.min(o.safe, typeof p.market === 'number' ? p.market : 1); if (o.cap < N(p.minPromo)) o.cap = 0;
     o.lossWeeks = d.filter(function (x) { return net(x) - C < -1e-9; }).length;
-    o.verdict = o.profit < -1e-9 ? 'loss' : o.margin === null || o.margin < m - 1e-9 ? 'weak' : 'ok';
+    o.verdict = o.profit < -1e-9 ? 'loss' : o.margin === null || o.margin < m - 1e-9 ? 'weak' : typeof p.market === 'number' && o.max > p.market + 1e-9 ? 'deep' : 'ok';
     return o;
   }
   var api = { promoCalc: promoCalc, computePlan: computePlan, findOutDays: findOutDays, adjustMonth: adjustMonth, computeLanded: computeLanded, dayNum: dayNum, dayIso: dayIso,
@@ -1568,8 +1578,8 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       ['Pick the period, city and sales rep at the top; every KPI follows them.', 'Click a city in "By city" to filter the page to it.', 'The data updates when the Daftra sales file is uploaded in Update data.']],
     profit: [['الربح = المبيعات بدون ضريبة ناقص الكراتين × التكلفة الواصلة.', 'الأصناف بلا شحنة مسعّرة خارج الربح وتظهر في آخر الصفحة.', 'هذا مجمل الربح قبل المصاريف التشغيلية.'],
       ['Profit = sales without VAT minus cartons × landed cost.', 'Items without a priced shipment are left out and listed at the bottom.', 'This is gross profit before operating expenses.']],
-    'promo-plan': [['الرسم يوضح الأسابيع المغطاة لكل عميل، وأول أسبوع يحتاج خطة وآخر موعد لإرسالها.', 'أنشئ خطة جديدة ضمن أعلى خصم مسموح لكل صنف.', 'أرسلها للاعتماد قبل بدايتها بـ 14 يوماً على الأقل.'],
-      ['The chart shows the weeks covered per customer, the next week to plan and its last sending date.', 'Create a plan within the highest discount allowed for each item.', 'Send it for approval at least 14 days before it starts.']],
+    'promo-plan': [['الرسم يوضح المواسم وأسابيع الرواتب والأسابيع المغطاة لكل عميل، وآخر موعد لإرسال الخطة.', 'أنشئ خطة جديدة ضمن أعلى خصم مسموح لكل صنف.', 'أرسلها للاعتماد قبل بدايتها بـ 14 يوماً على الأقل.'],
+      ['The chart shows seasons, salary weeks, the weeks covered per customer and the last sending date.', 'Create a plan within the highest discount allowed for each item.', 'Send it for approval at least 14 days before it starts.']],
     customers: [['أضف العميل مرة واحدة مع نسبة الريبيت الخاصة به وطريقة حسابها.', 'أدخل أسعاره المعتمدة؛ التكلفة تأتي وحدها من الشحنات.', 'أنشئ خطة العرض، عالج كل خسارة أو هامش ضعيف، ثم اعتمدها.'],
       ['Add the customer once, with its own rebate and how it is taken.', 'Enter its approved prices; costs come from your shipments.', 'Create the promo plan, fix any loss or low margin, then approve it.']],
     'unit-costs': [['تكلفة المخزون الحالي تُحسب من الشحنات المستلمة فقط، الأحدث أولاً.', 'الشحنات التي لم تصل تظهر بتكلفة تقديرية في «الشحنة القادمة».', 'اضغط على الصنف لعرض تاريخ تكلفة كل الشحنات.'],
@@ -1579,7 +1589,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   };
   var S = {
     db: null, user: null, dl: null, canWrite: false, isAdmin: false, isOwner: false, platWrite: true, role: 'none', roles: {}, members: [], profiles: {}, nodb: false, slow: false, err: '',
-    loaded: { settings: false, skus: false, ships: false }, sdata: [], tasks: [], tnotes: [], customers: [], custPrices: [], promos: [], custReady: false, promoReqs: [], promoLimits: [], ppReady: false,
+    loaded: { settings: false, skus: false, ships: false }, sdata: [], tasks: [], tnotes: [], customers: [], custPrices: [], promos: [], rivals: [], rivalItems: [], mkN: {}, custReady: false, promoReqs: [], promoLimits: [], ppReady: false,
     settings: clone(DEF), skus: [], shipments: [],
     canApprove: false, uid: null, suppliers: [], supDrawer: null, planTab: 'suppliers', finTab: 'payments', ordTab: 'board', custTab: 'promos', setTab: 'data', poTab: 'items', help: true,
     view: 'home', f: { q: '', sup: '*', st: '' }, shipFilter: 'all', trk: '', simple: true, simp: null,
@@ -2716,6 +2726,24 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     return x ? { rebate: N(x.rebate), basis: x.basis === 'after' ? 'after' : 'orig', from: x.from } : { rebate: 0, basis: 'orig', from: '' };
   }
   function cuMin(c) { return { minMargin: c && hasV(c.minMargin) ? N(c.minMargin) : 0.15, minPromo: c && hasV(c.minPromo) ? N(c.minPromo) : 0.05 }; }
+  /* Limits per product (owner 2026-12-30): each category has its own lowest margin, and a discount never goes deeper than what
+     brings our shelf price to the middle of the competitors (or `near`, when we are already close to them or cheaper).
+     Admin-only records: rivals/{category} {ar, en, ord, at, min, list [{b brand, n, p shelf price, s size, x substitute only, off not listed now}]};
+     rivalItems/{code} {cat, g size, pcs, shelf, sat}; rivalItems/_cfg {near}. Prices are refreshed by Claude, not by this page. */
+  function mkCat(id) { return S.rivals.filter(function (x) { return x.id === id; })[0] || null; }
+  function mkItem(code) { return S.rivalItems.filter(function (x) { return x.id === code; })[0] || null; }
+  function mkNear() { var c = mkItem('_cfg'); return c && hasV(c.near) ? N(c.near) : 0.15; }
+  function mkFloor(code, cu) { var i = mkItem(code), c = i && mkCat(i.cat); return c && hasV(c.min) ? N(c.min) : cuMin(cu).minMargin; }
+  function mkMed(a) { var s = a.slice().sort(function (x, y) { return x - y; }), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; }
+  function mkMarket(code) {   // one price per brand (its cheapest within 25% of our size, brought to our size), then the middle one
+    var i = mkItem(code), c = i && mkCat(i.cat), by = {}; if (!c || !(N(i.g) > 0)) return null;
+    (c.list || []).forEach(function (x) { var q = N(x.s) / N(i.g); if (x.x || x.off || !(N(x.p) > 0) || q < 0.75 || q > 1.25) return; var v = N(x.p) / q; if (!by[x.b] || v < by[x.b]) by[x.b] = v; });
+    var b = Object.keys(by).sort(function (x, y) { return by[x] - by[y]; }); if (!b.length) return null;
+    var med = mkMed(b.map(function (k) { return by[k]; })), sh = N(i.shelf) > 0 ? N(i.shelf) : null, gap = sh ? 1 - med / sh : null;
+    return { med: med, brands: b.map(function (k) { return { b: k, v: by[k] }; }), shelf: sh, gap: gap, lim: Math.max(mkNear(), gap === null ? 0 : Math.floor(gap * 100 + 1e-9) / 100), at: c.at || '' };
+  }
+  function mkLim(code) { var m = mkMarket(code); return m ? m.lim : null; }
+  function mkOk() { return !!(S.mkN && S.mkN.rivals && S.mkN.rivalItems); }
   function cuPrices(id) { return S.custPrices.filter(function (x) { return x.id === id; })[0] || {}; }
   function cuPrice(id, code) { var x = cuPrices(id)[code]; return x && N(x.p) > 0 ? N(x.p) : null; }
   function cuItem(code, id) { var k = D.skuBy[code], x = id ? cuPrices(id)[code] : null; return (k && k.name) || (x && x.n) || ''; }
@@ -2774,15 +2802,15 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   }
   function cuRow(p, r) {
     var T = cuTerms(p), n = cuWeeks(p), sn = p.status === 'approved' && p.snap ? (p.snap.rows || {})[r.c] || {} : null, cost = sn ? (N(sn.cost) > 0 ? { v: N(sn.cost), src: sn.src, no: sn.no } : null) : cuCost(r.c);
-    var price = sn ? numOrNull(sn.p) : cuPrice(p.cust, r.c), base = { price: price, cost: cost ? cost.v : null, rebate: T.rebate, basis: T.basis, minMargin: T.minMargin, minPromo: T.minPromo };
+    var price = sn ? numOrNull(sn.p) : cuPrice(p.cust, r.c), base = { price: price, cost: cost ? cost.v : null, rebate: T.rebate, basis: T.basis, minMargin: sn ? (hasV(sn.mm) ? N(sn.mm) : T.minMargin) : mkFloor(r.c, cuCust(p.cust)), minPromo: T.minPromo, market: sn ? (hasV(sn.mk) ? N(sn.mk) : null) : mkLim(r.c) };
     var d = cuArr(r.d, n), s = cuArr(r.s, n), o = E.promoCalc(Object.assign({ disc: d }, base)); o.sales = E.promoCalc(Object.assign({ disc: s }, base));
-    o.row = r; o.cost = cost; o.price = price; o.d = d; o.s = s; o.name = cuItem(r.c, p.cust); o.exc = !!String(r.ex || '').trim() && (o.verdict === 'weak' || o.verdict === 'loss');
+    o.row = r; o.cost = cost; o.price = price; o.d = d; o.s = s; o.name = cuItem(r.c, p.cust); o.exc = !!String(r.ex || '').trim() && (o.verdict === 'weak' || o.verdict === 'loss' || o.verdict === 'deep'); o.floor = base.minMargin; o.market = base.market;
     o.block = o.max > 0 && o.verdict !== 'ok' && !o.exc;
     return o;
   }
   function cuVerdict(o) {
-    var v = o.verdict; if (o.exc) return '<span class="tag warn" title="' + esc(o.row.ex) + '">' + (v === 'loss' ? L('استثناء – خسارة', 'exception – loss') : L('استثناء – هامش ضعيف', 'exception – low margin')) + '</span>';
-    var t = { ok: ['good', L('مناسب', 'OK')], weak: ['warn', L('هامش ضعيف', 'low margin')], loss: ['bad', L('خسارة', 'loss')], nocost: ['warn', L('بدون تكلفة', 'no cost')], noprice: ['warn', L('بدون سعر', 'no price')] }[v];
+    var v = o.verdict; if (o.exc) return '<span class="tag warn" title="' + esc(o.row.ex) + '">' + (v === 'loss' ? L('استثناء – خسارة', 'exception – loss') : v === 'deep' ? L('استثناء – أعمق من السوق', 'exception – below the market') : L('استثناء – هامش ضعيف', 'exception – low margin')) + '</span>';
+    var t = { ok: ['good', L('مناسب', 'OK')], weak: ['warn', L('هامش ضعيف', 'low margin')], deep: ['warn', L('أعمق من السوق', 'below the market')], loss: ['bad', L('خسارة', 'loss')], nocost: ['warn', L('بدون تكلفة', 'no cost')], noprice: ['warn', L('بدون سعر', 'no price')] }[v];
     return (o.max > 0 ? '' : '<span class="tag">' + L('بدون عرض', 'no promo') + '</span> ') + (o.max > 0 || v !== 'ok' ? '<span class="tag ' + t[0] + '">' + t[1] + '</span>' : '');
   }
   function cuMoney(v) { return v === null || v === undefined ? '<span class="muted">—</span>' : v < 0 ? '<b style="color:var(--crit)">' + f2(v) + '</b>' : f2(v); }
@@ -2795,13 +2823,35 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   VIEW.customers = function () {
     if (!S.isAdmin) return '';
     var head = '<div class="head"><div><h1>' + L('العملاء والعروض', 'Customers & promos') + '</h1><p>' + L('ريبيت كل عميل وأسعاره المعتمدة، وفحص خطط العروض مقابل التكلفة الواصلة. تظهر للأدمن فقط.', 'Each customer’s rebate and approved prices, with promo plans checked against landed cost. Admin only.') + '</p></div></div>';
-    if (!S.custReady) return head + '<div class="empty">' + L('جارٍ تحميل العملاء…', 'Loading customers…') + '</div>';
-    return head + tabs('custTab', [['promos', 'خطط العروض', 'Promo plans'], ['prices', 'الأسعار', 'Prices'], ['cards', 'العملاء', 'Customers']]) + cuLimNote() + (S.custTab === 'cards' ? cuCards() : S.custTab === 'prices' ? cuPriceTab() : cuPlans());
+    if (!S.custReady || !mkOk()) return head + '<div class="empty">' + L('جارٍ تحميل العملاء…', 'Loading customers…') + '</div>';
+    return head + tabs('custTab', [['promos', 'خطط العروض', 'Promo plans'], ['prices', 'الأسعار', 'Prices'], ['limits', 'حدود المنتجات', 'Product limits'], ['cards', 'العملاء', 'Customers']]) + cuLimNote() + (S.custTab === 'limits' ? mkTab() : S.custTab === 'cards' ? cuCards() : S.custTab === 'prices' ? cuPriceTab() : cuPlans());
   };
 
   function cuLimNote() {
-    var n = S.ppReady && S.customers.length ? cuLimDiff() : 0; if (!n) return '';
-    return '<div class="note warn cu-lim"><span>' + L('حدود الخصم التي تراها العمليات قديمة في ' + n + ' صنف. لا ترى العمليات أي سعر أو تكلفة أو ريبيت.', 'The discount limits operations see are out of date for ' + n + ' items. Operations never see prices, costs or rebates.') + '</span> ' + cuBtn('cu-lim', L('نشر الحدود للعمليات', 'Publish limits'), 'sm primary') + '</div>';
+    var n = S.ppReady && mkOk() && S.customers.length ? cuLimDiff() : 0; if (!n) return '';
+    return '<div class="note warn cu-lim"><span>' + L('الأسعار أو الحدود التي تراها العمليات قديمة في ' + n + ' صنف. العمليات ترى السعر والريبيت والحد، ولا ترى التكلفة ولا الربح.', 'Prices or limits operations see are out of date for ' + n + ' items. They see price, rebate and limit, never cost or profit.') + '</span> ' + cuBtn('cu-lim', L('تحديث صفحة العمليات', 'Update operations page'), 'sm primary') + '</div>';
+  }
+  /* product limits */
+  function mkS() { var s = cuS(); return s.mk || (s.mk = { cat: {}, item: {}, near: undefined }); }
+  function mkDirty() { var m = mkS(); return Object.keys(m.cat).length + Object.keys(m.item).length + (m.near !== undefined ? 1 : 0); }
+  function mkCats() { return S.rivals.slice().sort(function (a, b) { return N(a.ord) - N(b.ord); }); }
+  function mkTab() {
+    var m = mkS(), cs = cuList().filter(function (c) { return c.active !== false; }), codes = {}, n = mkDirty(), cats = mkCats(), cn = function (c) { return L(esc(c.ar || c.id), esc(c.en || c.id)); };
+    cs.forEach(function (c) { var P = cuPrices(c.id); Object.keys(P).forEach(function (k) { if (k !== 'id' && P[k] && N(P[k].p) > 0) codes[k] = c.id; }); });
+    var list = Object.keys(codes).sort(function (a, b) { return a.localeCompare(b, 'en', { numeric: true }); }), cell = function (id, attr, v, ch, lb, w) { return '<input type="number" min="0" step="any" style="width:' + (w || 72) + 'px" id="' + esc(id) + '" ' + attr + ' class="' + (ch ? 'changed' : '') + '" aria-label="' + esc(lb) + '" value="' + esc(hasV(v) ? v : '') + '">'; };
+    var last = cats.map(function (c) { return c.at || ''; }).sort().pop();
+    return cuBar([cuBtn('mk-save', L('حفظ الحدود', 'Save limits') + '<span id="mk-n">' + (n ? ' (' + n + ')' : '') + '</span>', 'primary', undefined, !n), cuBtn('mk-undo', L('تراجع', 'Discard'), '', undefined, !n)]) +
+      '<div class="card" style="margin-top:12px"><header><h2>' + L('أقل هامش لكل فئة', 'Lowest margin per category') + '</h2><span class="muted small">' + L('الهامش بعد الخصم والريبيت. لا ينزل عنه أي عرض إلا بسبب استثناء.', 'Margin after discount and rebate. No promo goes below it without an exception reason.') + '</span></header><div class="body"><div class="grid mk-cats">' +
+      cats.map(function (c) { var ch = m.cat[c.id] !== undefined; return '<label class="field"><span>' + cn(c) + '</span>' + cell('mkc-' + c.id, 'data-mkc="' + esc(c.id) + '"', ch ? m.cat[c.id] : hasV(c.min) ? cuP(c.min) : '', ch, L('أقل هامش ', 'Lowest margin ') + L(c.ar || c.id, c.en || c.id), 90) + '</label>'; }).join('') +
+      '<label class="field"><span>' + L('خصم المنتج القريب من السوق أو الأرخص %', 'Discount when close to the market or cheaper %') + '</span>' + cell('mk-near', 'data-mkn="1"', m.near !== undefined ? m.near : cuP(mkNear()), m.near !== undefined, L('خصم القريب من السوق', 'Discount when close to the market'), 90) + '</label></div></div></div>' +
+      '<div class="card"><header><h2>' + L('أعلى خصم مسموح لكل منتج', 'Highest discount allowed per product') + '</h2><span class="muted small">' + L('أسعار الرف بالحبة شاملة الضريبة. آخر تحديث للمنافسين ', 'Shelf prices per piece with VAT. Competitors updated ') + '<span class="num">' + esc(last || '—') + '</span></span></header><div class="scroll"><table><thead><tr><th>' + L('الكود', 'Code') + '</th><th>' + L('الصنف والفئة', 'Item and category') + '</th><th class="n">' + L('سعر رفنا', 'Our shelf price') + '</th><th class="n">' + L('متوسط المنافسين', 'Competitors’ middle price') + '</th><th class="n">' + L('حد السوق', 'Market limit') + '</th><th class="n">' + L('أقل هامش', 'Lowest margin') + '</th>' + cs.map(function (c) { return '<th class="n">' + cuName(c) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      list.map(function (k) {
+        var i = mkItem(k) || {}, d = m.item[k] || {}, q = mkMarket(k), cat = d.cat !== undefined ? d.cat : i.cat || '';
+        return '<tr><td class="num">' + esc(k) + '</td><td><div class="item-name" title="' + esc(cuItem(k, codes[k])) + '">' + esc(cuItem(k, codes[k])) + '</div><select id="mkg-' + esc(k) + '" data-mkg="' + esc(k) + '" style="width:170px;margin-top:4px" class="' + (d.cat !== undefined ? 'changed' : '') + '" aria-label="' + esc(L('فئة ', 'Category of ') + k) + '"><option value="">' + L('بدون فئة', 'none') + '</option>' + cats.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === cat ? ' selected' : '') + '>' + cn(c) + '</option>'; }).join('') + '</select></td><td class="n">' +
+          cell('mks-' + k, 'data-mks="' + esc(k) + '"', d.shelf !== undefined ? d.shelf : i.shelf, d.shelf !== undefined, L('سعر رفنا ', 'Our shelf price ') + k, 80) + (i.sat ? '<div class="muted small num">' + esc(i.sat) + '</div>' : '') + '</td><td class="n">' +
+          (q ? '<b title="' + esc(q.brands.map(function (b) { return b.b + ' ' + f2(b.v); }).join(' · ')) + '">' + f2(q.med) + '</b><div class="muted small" data-raw>' + esc(q.brands.slice(0, 3).map(function (b) { return b.b; }).join(', ') + (q.brands.length > 3 ? ' +' + (q.brands.length - 3) : '')) + '</div>' : '<span class="tag">' + L('لا يوجد منافس', 'no competitor') + '</span>') + '</td><td class="n">' + (q ? pct(q.lim, 0) + (q.gap === null ? '<div class="muted small">' + L('رفنا غير معروف', 'our price unknown') + '</div>' : '<div class="muted small">' + (q.gap > 0.005 ? L('المنافس أقل ', 'competitors lower by ') + '<span class="num">' + pct(q.gap, 0) + '</span>' : L('نحن أرخص', 'we are cheaper')) + '</div>') : '—') + '</td><td class="n">' + pct(mkFloor(k, null), 0) + '</td>' +
+          cs.map(function (c) { var x = cuPrices(c.id)[k]; if (!x || !(N(x.p) > 0)) return '<td class="n"><span class="muted">—</span></td>'; var a = cuCapOf(c, k), o = hasV(x.mx); return '<td class="n">' + (a === null ? '<span class="tag warn">' + L('بلا تكلفة', 'no cost') + '</span>' : (o ? '<b>' + pct(x.mx, 0) + '</b><div class="muted small">' + L('المحسوب ', 'calculated ') + '<span class="num">' + pct(a, 0) + '</span></div>' : '<b>' + (a > 0 ? pct(a, 0) : L('بدون خصم', 'none')) + '</b>')) + '</td>'; }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div></div>';
   }
   /* customers */
   function cuCards() {
@@ -2824,7 +2874,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       f('name', L('اسم العميل', 'Customer name') + ' *') + f('nameEn', L('الاسم بالإنجليزي', 'Name in English')) + f('match', L('جزء من اسمه في دفترة', 'Part of its name in Daftra'), 'text', ' list="cu-dl"') +
       f('rebate', L('الريبيت %', 'Rebate %') + ' *', 'number', pc) +
       '<label class="field"><span>' + L('الريبيت يُحسب', 'Rebate is taken') + '</span><select id="cuc-basis" data-cuc="basis"><option value="orig"' + (d.basis !== 'after' ? ' selected' : '') + '>' + cuBasis('orig') + '</option><option value="after"' + (d.basis === 'after' ? ' selected' : '') + '>' + cuBasis('after') + '</option></select></label>' +
-      f('from', L('ساري من تاريخ', 'Valid from') + ' *', 'date') + f('minMargin', L('أقل هامش مقبول %', 'Lowest accepted margin %'), 'number', pc) + f('minPromo', L('أقل خصم يستحق العرض %', 'Smallest discount worth running %'), 'number', pc) +
+      f('from', L('ساري من تاريخ', 'Valid from') + ' *', 'date') + f('minMargin', L('أقل هامش للأصناف بدون فئة %', 'Lowest margin for items without a category %'), 'number', pc) + f('minPromo', L('أقل خصم يستحق العرض %', 'Smallest discount worth running %'), 'number', pc) +
       f('note', L('ملاحظة', 'Note')) + '<label class="field"><span>' + L('الحالة', 'Status') + '</span><select id="cuc-active" data-cuc="active"><option value="1">' + L('نشط', 'Active') + '</option><option value=""' + (d.active ? '' : ' selected') + '>' + L('موقوف', 'Inactive') + '</option></select></label></div>' +
       '<datalist id="cu-dl">' + cuNames().map(function (n) { return '<option value="' + esc(n) + '"></option>'; }).join('') + '</datalist>' +
       '<p class="muted small" style="margin:10px 0 0">' + L('لتغيير الريبيت مستقبلاً اكتب النسبة الجديدة وتاريخ بدايتها. النسبة القديمة تبقى محفوظة، والخطط المعتمدة لا تتغير.', 'To change the rebate later, type the new rate and its start date. The old rate is kept, and approved plans do not change.') + '</p>' +
@@ -2887,7 +2937,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   }
   // the calculated cells of one row; refreshed on their own while a discount is typed, so the cursor stays put
   function cuCells(o, wk) {
-    var c = [['n', cuMoney(o.sales.profit)], ['n', cuMoney(o.net)], ['n', cuMoney(o.profit)], ['n', pct(o.margin, 1)], ['n', o.breakEven === null ? '—' : pct(o.breakEven, 1)], ['n', o.safe === null ? '—' : pct(o.safe, 0)], ['', cuVerdict(o)]];
+    var c = [['n', cuMoney(o.sales.profit)], ['n', cuMoney(o.net)], ['n', cuMoney(o.profit)], ['n', pct(o.margin, 1)], ['n', o.breakEven === null ? '—' : pct(o.breakEven, 1)], ['n', o.safe === null ? '—' : pct(o.cap, 0)], ['', cuVerdict(o)]];
     if (wk) c.unshift(['n', pct(o.sales.avg, 1) + ' / ' + pct(o.sales.max, 1)], ['n', '<b>' + pct(o.avg, 1) + ' / ' + pct(o.max, 1) + '</b>']);
     return c;
   }
@@ -2895,10 +2945,10 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     var s = cuS(), p = s.plan, ap = p.status === 'approved', ro = ap ? ' disabled' : '', T = cuTerms(p), wk = p.mode === 'weeks', n = cuWeeks(p), R = p.rows.map(function (r) { return cuRow(p, r); });
     var inp = function (r, k, i, v) { var id = 'cud-' + k + '-' + r.c + '-' + i; return '<input type="number" min="0" max="100" step="any" style="width:' + (wk ? 60 : 72) + 'px" id="' + esc(id) + '" data-cud="' + k + '" data-c="' + esc(r.c) + '" data-i="' + i + '" aria-label="' + esc((k === 's' ? L('خصم المبيعات ', 'Sales discount ') : L('خصمنا ', 'Our discount ')) + r.c + (wk ? ' W' + (i + 1) : '')) + '" value="' + cuP(v) + '"' + ro + '>'; };
     var cols = [L('الكود', 'Code'), L('الصنف', 'Item'), L('الحكم', 'Verdict'), '#' + L('السعر', 'Price'), '#' + L('التكلفة', 'Cost')].concat(wk ? ['#' + L('خصم المبيعات: متوسط / أعلى', 'Sales discount: avg / max'), '#' + L('خصمنا: متوسط / أعلى', 'Ours: avg / max')] : ['#' + L('خصم المبيعات %', 'Sales discount %'), '#' + L('خصمنا %', 'Our discount %')])
-      .concat(['#' + (wk ? L('ربح أسوأ أسبوع (المبيعات)', 'Worst week profit (sales)') : L('ربح خصم المبيعات', 'Profit at sales discount')), '#' + L('الصافي', 'Net'), '#' + L('الربح', 'Profit'), '#' + L('الهامش', 'Margin'), '#' + L('خصم التعادل', 'Break-even'), '#' + L('أعلى خصم آمن', 'Highest safe'), L('سبب الاستثناء', 'Exception reason'), '']);
-    var h = '<div class="head"><div><h1><span data-raw>' + esc(p.name) + '</span> ' + cuStat(p) + '</h1><p>' + cuName(cuCust(p.cust)) + ' · <span class="num">' + esc(p.from) + ' → ' + esc(p.to) + '</span> · ' + L('ريبيت', 'rebate') + ' <b class="num">' + pct(T.rebate, 1) + '</b> ' + cuBasis(T.basis) + ' · ' + L('أقل هامش', 'min margin') + ' <span class="num">' + pct(T.minMargin, 0) + '</span></p></div>' +
+      .concat(['#' + (wk ? L('ربح أسوأ أسبوع (المبيعات)', 'Worst week profit (sales)') : L('ربح خصم المبيعات', 'Profit at sales discount')), '#' + L('الصافي', 'Net'), '#' + L('الربح', 'Profit'), '#' + L('الهامش', 'Margin'), '#' + L('خصم التعادل', 'Break-even'), '#' + L('أعلى خصم مسموح', 'Highest allowed'), L('سبب الاستثناء', 'Exception reason'), '']);
+    var h = '<div class="head"><div><h1><span data-raw>' + esc(p.name) + '</span> ' + cuStat(p) + '</h1><p>' + cuName(cuCust(p.cust)) + ' · <span class="num">' + esc(p.from) + ' → ' + esc(p.to) + '</span> · ' + L('ريبيت', 'rebate') + ' <b class="num">' + pct(T.rebate, 1) + '</b> ' + cuBasis(T.basis) + ' · ' + L('أقل هامش', 'min margin') + ' ' + L('حسب الفئة', 'by category') + '</p></div>' +
       cuBar([cuBtn('cu-pback', s.ask === 'back' ? L('خروج بدون حفظ؟ اضغط مرة أخرى', 'Leave without saving? Press again') : L('رجوع', 'Back'))].concat(ap ? [cuBtn('cu-preopen', s.ask === 'reopen' ? L('تأكيد: إعادة للمسودة', 'Confirm: back to draft') : L('إعادة فتح', 'Reopen'))] :
-        [cuBtn('cu-psafe', L('طبّق أعلى خصم آمن', 'Cap to the safe discount')), cuBtn('cu-pstore', L('حفظ', 'Save')), cuBtn('cu-papprove', s.ask === 'approve' ? L('تأكيد الاعتماد', 'Confirm approval') : L('اعتماد الخطة', 'Approve plan'), 'primary')])) + '</div>';
+        [cuBtn('cu-psafe', L('طبّق أعلى خصم مسموح', 'Cap to the allowed discount')), cuBtn('cu-pstore', L('حفظ', 'Save')), cuBtn('cu-papprove', s.ask === 'approve' ? L('تأكيد الاعتماد', 'Confirm approval') : L('اعتماد الخطة', 'Approve plan'), 'primary')])) + '</div>';
     if (ap) h += '<div class="note">' + L('خطة معتمدة بتاريخ ', 'Approved on ') + '<span class="num">' + esc(p.snap.at) + '</span>. ' + L('الأسعار والتكاليف والريبيت محفوظة كما كانت يوم الاعتماد.', 'Prices, costs and rebate are kept as they were on the approval day.') + '</div>';
     h += '<div id="cu-tiles">' + cuTiles(R) + '</div><div class="card"><div class="scroll"><table><thead><tr>' + cols.map(function (c) { return c[0] === '#' ? '<th class="n">' + c.slice(1) + '</th>' : '<th>' + c + '</th>'; }).join('') + '</tr></thead><tbody>' +
       R.map(function (o) {
@@ -2910,7 +2960,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
         return t;
       }).join('') + '</tbody></table></div></div>' +
       '<p class="muted small">' + L('الربح للكرتون قبل التوصيل والتخزين والمرتجعات، وبافتراض أننا نتحمل الخصم كاملاً. ', 'Profit per carton before delivery, storage and returns, assuming we fund the whole discount. ') + (wk ? L('الصافي والربح والحكم لأعلى أسبوع خصماً في خطتنا.', 'Net, profit and verdict are for the week with our highest discount.') : '') + '</p>';
-    if (!ap && p.req) h += '<div class="card"><div class="body"><div class="filters"><label class="field" style="flex:1 1 320px"><span>' + L('سبب الإعادة (تراه العمليات، لا تكتب فيه تكلفة أو ريبيت)', 'Reason for returning (operations see it; do not write costs or rebates)') + '</span><input type="text" id="cu-reply" data-cuf="reply" value="' + esc(s.reply || '') + '"></label>' + cuBtn('cu-return', s.ask === 'ret' ? L('تأكيد الإعادة', 'Confirm') : L('إعادة للعمليات', 'Return to operations')) + '</div></div></div>';
+    if (!ap && p.req) h += '<div class="card"><div class="body"><div class="filters"><label class="field" style="flex:1 1 320px"><span>' + L('سبب الإعادة (تراه العمليات، لا تكتب فيه تكلفة أو هامش)', 'Reason for returning (operations see it; do not write costs or margins)') + '</span><input type="text" id="cu-reply" data-cuf="reply" value="' + esc(s.reply || '') + '"></label>' + cuBtn('cu-return', s.ask === 'ret' ? L('تأكيد الإعادة', 'Confirm') : L('إعادة للعمليات', 'Return to operations')) + '</div></div></div>';
     if (!ap) {
       var have = {}; p.rows.forEach(function (r) { have[r.c] = 1; }); var P = cuPrices(p.cust), more = Object.keys(P).filter(function (k) { return k !== 'id' && P[k] && !have[k]; });
       h += cuBar((more.length ? [cuBtn('cu-pmore', L('أضف الأصناف المسعّرة الناقصة', 'Add missing priced items') + ' (' + more.length + ')')] : []).concat([cuBtn('cu-pdelete', s.ask === 'pdel' ? L('اضغط مرة أخرى لحذف الخطة', 'Press again to delete the plan') : L('حذف الخطة', 'Delete plan'), 'danger')]));
@@ -2919,11 +2969,16 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   }
   function cuTiles(R) {
     var n = function (f) { return R.filter(f).length; }, b = n(function (o) { return o.block; });
-    return '<div class="tiles">' + tile(L('عليها عرض', 'On promo'), n(function (o) { return o.max > 0; }), L('من ' + R.length + ' صنف', 'of ' + R.length + ' items'), '') + tile(L('تحتاج مراجعة قبل الاعتماد', 'To review before approval'), b, b ? L('خسارة أو هامش ضعيف أو بيانات ناقصة', 'loss, low margin or missing data') : L('لا شيء', 'nothing'), b ? 'crit' : '') +
+    return '<div class="tiles">' + tile(L('عليها عرض', 'On promo'), n(function (o) { return o.max > 0; }), L('من ' + R.length + ' صنف', 'of ' + R.length + ' items'), '') + tile(L('تحتاج مراجعة قبل الاعتماد', 'To review before approval'), b, b ? L('خسارة أو هامش ضعيف أو أعمق من السوق أو بيانات ناقصة', 'loss, low margin, below the market or missing data') : L('لا شيء', 'nothing'), b ? 'crit' : '') +
       tile(L('استثناءات', 'Exceptions'), n(function (o) { return o.exc && o.max > 0; }), L('بسبب مكتوب', 'with a reason'), '') + tile(L('خسارة في خطة المبيعات', 'Loss in the sales plan'), n(function (o) { return o.sales.max > 0 && o.sales.verdict === 'loss'; }), L('قبل تعديلنا', 'before our changes'), '') + '</div>';
   }
   function cuInput(ds, val) {
     var s = cuS(), r, o, k;
+    if (ds.mkc || ds.mkn || ds.mkg || ds.mks) {
+      var mk = mkS(); if (ds.mkc) mk.cat[ds.mkc] = val; else if (ds.mkn) mk.near = val; else { k = ds.mkg || ds.mks; mk.item[k] = mk.item[k] || {}; mk.item[k][ds.mkg ? 'cat' : 'shelf'] = val; }
+      var mn = $('#mk-n'); if (mn) mn.textContent = ' (' + mkDirty() + ')'; document.querySelectorAll('[data-act="mk-save"],[data-act="mk-undo"]').forEach(function (b) { b.disabled = false; });
+      var mf = document.activeElement; if (mf && mf.classList) mf.classList.add('changed'); return true;
+    }
     if (ds.cuc) { s.card[ds.cuc] = ds.cuc === 'active' ? !!val : val; return true; }
     if (ds.cun) { s.nw[ds.cun] = val; return true; }
     if (ds.cuf === 'reply') { s.reply = val; return true; }
@@ -2951,6 +3006,16 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   }
   function cuAsk(k) { var s = cuS(); if (s.ask === k) { s.ask = ''; return true; } s.ask = k; render(); return false; }
   var CUACT = {
+    'mk-undo': function () { cuS().mk = null; render(); },
+    'mk-save': function () {
+      var m = mkS(), jobs = [], bad = Object.keys(m.cat).some(function (k) { var v = numOrNull(m.cat[k]); return v === null || v < 0 || v > 90; }) || (m.near !== undefined && (numOrNull(m.near) === null || numOrNull(m.near) < 0 || numOrNull(m.near) > 90));
+      if (bad) { toast(L('اكتب نسبة بين 0 و 90', 'Type a percentage between 0 and 90')); return; }
+      var put = function (id, d) { var has = !!mkItem(id); jobs.push(function () { var f = S.db.doc('rivalItems/' + id); return write(function () { return has ? f.update(d) : f.set(d); }); }); };
+      Object.keys(m.cat).forEach(function (k) { jobs.push(function () { return write(function () { return S.db.doc('rivals/' + k).update({ min: cuFrac(m.cat[k]) }); }); }); });
+      if (m.near !== undefined) put('_cfg', { near: cuFrac(m.near) });
+      Object.keys(m.item).forEach(function (k) { var x = m.item[k], d = {}; if (x.cat !== undefined) d.cat = x.cat; if (x.shelf !== undefined) { var sv = numOrNull(x.shelf); d.shelf = sv > 0 ? sv : null; d.sat = todayIso(); } put(k, d); });
+      jobs.reduce(function (p, f) { return p.then(f); }, Promise.resolve()).then(function () { cuS().mk = null; toast(L('حُفظت الحدود. حدّث صفحة العمليات لتراها.', 'Limits saved. Update the operations page to share them.')); render(); }).catch(fail);
+    },
     'cu-new': function () { cuS().card = { name: '', nameEn: '', match: '', rebate: '', basis: 'orig', from: todayIso(), minMargin: 15, minPromo: 5, active: true, note: '' }; render(); },
     'cu-edit': function (el) { var c = cuCust(el.dataset.v), t = cuTerm(c, '9999'), m = cuMin(c); cuS().ask = ''; cuS().card = { id: c.id, name: c.name, nameEn: c.nameEn, match: c.match, rebate: cuP(t.rebate), basis: t.basis, from: t.from, minMargin: cuP(m.minMargin), minPromo: cuP(m.minPromo), active: c.active !== false, note: c.note }; render(); },
     'cu-cancel': function () { cuS().card = null; render(); },
@@ -3010,7 +3075,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       var s = cuS(), p = s.plan, R = p.rows.map(function (r) { return cuRow(p, r); }), b = R.filter(function (o) { return o.block; });
       if (b.length) { s.ask = ''; toast(L('لا يمكن الاعتماد. راجع: ', 'Cannot approve yet. Review: ') + b.map(function (o) { return o.row.c; }).join('، ') + L(' (خفّض الخصم أو اكتب سبب الاستثناء)', ' (lower the discount or type an exception reason)')); render(); return; }
       if (!cuAsk('approve')) return;
-      var T = cuTerms(p), q = clone(p), rows = {}; R.forEach(function (o) { rows[o.row.c] = { p: o.price, cost: o.cost ? Math.round(o.cost.v * 10000) / 10000 : null, src: o.cost ? o.cost.src : '', no: o.cost ? o.cost.no : '' }; });
+      var T = cuTerms(p), q = clone(p), rows = {}; R.forEach(function (o) { rows[o.row.c] = { p: o.price, cost: o.cost ? Math.round(o.cost.v * 10000) / 10000 : null, src: o.cost ? o.cost.src : '', no: o.cost ? o.cost.no : '', mm: o.floor, mk: hasV(o.market) ? o.market : null }; });
       q.status = 'approved'; q.snap = { at: todayIso(), by: S.uid || '', rebate: T.rebate, basis: T.basis, minMargin: T.minMargin, minPromo: T.minPromo, rows: rows };
       cuStore(q).then(function (id) { q.id = id; s.plan = q; return cuPub(q, 'approved'); }).then(function () { toast(L('تم اعتماد الخطة', 'Plan approved')); render(); }).catch(fail);
     },
@@ -3020,7 +3085,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
 
   /* ---------- Promo planner (owner 2026-12-29): operations see the highest discount allowed per customer and item, build a
      weekly plan inside it and send it at least PP_LEAD days before it starts; the admin approves it on Customers & promos.
-     They never receive prices, costs, rebates or margins: promoLimits/{customer id} {name, nameEn, active, at, items {code: {n, cap}}}
+     They see selling prices and rebates (owner 2026-12-30) but never costs, profit or margins: promoLimits/{customer id} {name, nameEn, active, at, terms [{from, rebate, basis}], items {code: {n, p, cap}}}
      is published by the admin, and promoReqs/{id} {cust, name, from, to, weeks, rows [{c, d []}], status, by, sentAt, note, reply}
      holds discounts only. status: draft | sent | review | approved | returned | cancelled. The database enforces the same rules. */
   var PP_LEAD = 14;
@@ -3038,6 +3103,60 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   function ppCName(id) { return cuName(cuCust(id) || ppLim(id)); }
   function ppItem(code, id) { var k = D.skuBy[code], l = id ? ppLim(id) : null, x = l && l.items && l.items[code]; return (k && k.name) || (x && x.n) || cuItem(code, id); }
   function ppNWeeks(p) { return p.from && p.to && p.to >= p.from ? Math.ceil((E.dayNum(p.to) - E.dayNum(p.from) + 1) / 7) : 1; }
+  /* Sales calendar (owner 2026-12-30): seasons and salary weeks above the chart. Islamic dates come from the browser's Umm al-Qura
+     calendar, so every year is ready; the admin can change, hide or add one (config/settings.promoSeasons {id: {n, s, d, e, off}}:
+     s = selling starts, d = the season itself starts, e = ends). */
+  var PP_CAL = {};
+  function ppHijri(iso) {
+    try { var o = {}; new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC' }).formatToParts(new Date(iso + 'T00:00:00Z')).forEach(function (x) { o[x.type] = parseInt(x.value, 10); }); return o.year > 1400 && o.year < 1600 ? { d: o.day, m: o.month, y: o.year } : null; } catch (e) { return null; }
+  }
+  function ppYear(y) {
+    if (PP_CAL[y]) return PP_CAL[y];
+    var out = [], iso = y + '-01-01', add = function (id, ar, en, d, pre, len) { out.push({ id: id, ar: ar, en: en, s: ppAdd(d, -pre), d: d, e: ppAdd(d, len - 1) }); };
+    for (; iso.slice(0, 4) === String(y); iso = ppAdd(iso, 1)) { var h = ppHijri(iso); if (!h) break;
+      if (h.d === 1 && h.m === 9) { var n = ppHijri(ppAdd(iso, 29)); add('ramadan-' + h.y, 'رمضان', 'Ramadan', iso, 28, n && n.m === 9 ? 30 : 29); }
+      if (h.d === 1 && h.m === 10) add('fitr-' + h.y, 'عيد الفطر', 'Eid al-Fitr', iso, 10, 4);
+      if (h.d === 10 && h.m === 12) add('adha-' + h.y, 'عيد الأضحى', 'Eid al-Adha', iso, 21, 4);
+    }
+    add('school-' + y, 'العودة للمدارس', 'Back to school', y + '-08-22', 14, 14); add('national-' + y, 'اليوم الوطني', 'National Day', y + '-09-23', 7, 3);
+    var f = y + '-11-30'; while (new Date(f + 'T00:00:00Z').getUTCDay() !== 5) f = ppAdd(f, -1); add('white-' + y, 'الجمعة البيضاء', 'White Friday', f, 7, 3);
+    return (PP_CAL[y] = out);
+  }
+  function ppSeasons(a, b) {   // seasons touching a → b, with the admin's changes
+    var ed = S.settings.promoSeasons || {}, y = +a.slice(0, 4), out = [], seen = {};
+    for (; y <= +b.slice(0, 4) + 1; y++) ppYear(y).forEach(function (x) { seen[x.id] = 1; out.push(Object.assign({}, x, ed[x.id] || {})); });
+    Object.keys(ed).forEach(function (k) { if (!seen[k] && ed[k] && ed[k].n) out.push(Object.assign({ id: k, ar: ed[k].n, en: ed[k].n, own: true }, ed[k])); });
+    return out.filter(function (x) { return x.s && x.e && x.s <= b && x.e >= a; }).sort(function (p, q) { return p.s.localeCompare(q.s); });
+  }
+  // a season's part in the week from a: 'pre' (selling before it) or 'in' (during it); under 3 days does not count
+  function ppPart(x, a) {
+    var A = E.dayNum(a), B = A + 6, n = function (f, t) { return Math.max(0, Math.min(B, t) - Math.max(A, f) + 1); }, d = E.dayNum(x.d), pre = n(E.dayNum(x.s), d - 1), on = n(d, E.dayNum(x.e));
+    return pre + on < 3 ? '' : pre >= on ? 'pre' : 'in';
+  }
+  function ppPayDays(a) { var n = 0; for (var i = 0; i < 7; i++) { var d = +ppAdd(a, i).slice(8); if (d >= 26 || d <= 10) n++; } return n; }
+  function ppPay(a) { return ppPayDays(a) >= 4; }       // salary week: most of its days fall between the 26th and the 10th
+  function ppSeaName(x, part) { var n = LANG === 'en' ? x.en : x.ar; return part !== 'pre' ? n : /^(fitr|adha)-/.test(x.id) ? L('قبل العيد', 'Before Eid') : L('قبل ', 'Before ') + n; }
+  function ppBand(ws, tail) {
+    var last = ppAdd(ws[ws.length - 1], 6), lanes = [], end = tail ? '<td></td>' : '';
+    ppSeasons(ws[0], last).filter(function (x) { return !x.off; }).forEach(function (x) {
+      var seg = [], prev = null; ws.forEach(function (w, i) { var p = ppPart(x, w); if (!p) { prev = null; return; } if (prev && prev.p === p) prev.n++; else seg.push(prev = { i: i, n: 1, p: p, x: x }); }); if (!seg.length) return;
+      var lane = lanes.filter(function (l) { return l.every(function (q) { return seg.every(function (z) { return z.i >= q.i + q.n || q.i >= z.i + z.n; }); }); })[0]; if (!lane) lanes.push(lane = []); seg.forEach(function (z) { lane.push(z); });
+    });
+    var h = lanes.map(function (l, li) {
+      var i = 0, c = ''; l.sort(function (p, q) { return p.i - q.i; }).forEach(function (z) { for (; i < z.i; i++) c += '<td></td>'; var nm = ppSeaName(z.x, z.p); c += '<td class="pp-sea ' + z.p + '" colspan="' + z.n + '" title="' + esc(nm + ' · ' + (z.p === 'pre' ? z.x.s + ' → ' + ppAdd(z.x.d, -1) : z.x.d + ' → ' + z.x.e)) + '"><span>' + esc(nm) + '</span></td>'; i += z.n; }); for (; i < ws.length; i++) c += '<td></td>';
+      return '<tr class="pp-band"><th scope="row">' + (li ? '' : L('المواسم', 'Seasons')) + '</th>' + c + end + '</tr>';
+    }).join('');
+    return h + '<tr class="pp-band"><th scope="row">' + L('أسابيع الرواتب', 'Salary weeks') + '</th>' + ws.map(function (w) { return ppPay(w) ? '<td class="pp-pay" title="' + esc(L('أسبوع راتب (26 إلى 10)', 'Salary week (26th to 10th)') + ' · ' + w + ' → ' + ppAdd(w, 6)) + '"><span>' + L('راتب', 'Salary') + '</span></td>' : '<td></td>'; }).join('') + end + '</tr>';
+  }
+  function ppTags(a) { return ppSeasons(a, ppAdd(a, 6)).filter(function (x) { return !x.off && ppPart(x, a); }).map(function (x) { return '<div class="pp-tag sea">' + esc(ppSeaName(x, ppPart(x, a))) + '</div>'; }).join('') + (ppPay(a) ? '<div class="pp-tag pay">' + L('راتب', 'Salary') + '</div>' : ''); }
+  // admin: the season dates of the next 12 months
+  function ppSeaCard() {
+    var s = ppS(); if (!S.isAdmin) return ''; if (!s.sea) return '<div style="margin:0 0 12px">' + cuBtn('pp-sea', L('تعديل المواسم', 'Edit seasons'), 'sm') + '</div>';
+    var inp = function (x, k, type, lb) { return '<td><input type="' + type + '" id="pps-' + esc(x.id) + '-' + k + '" data-pps="' + k + '" data-c="' + esc(x.id) + '" aria-label="' + esc(lb + ' ' + (x.ar || '')) + '" value="' + esc(x[k] || '') + '"></td>'; };
+    return '<div class="card"><header><h2>' + L('المواسم خلال 12 شهراً', 'Seasons in the next 12 months') + '</h2><div class="actions">' + cuBtn('pp-sadd', '+ ' + L('موسم', 'Season'), 'sm') + cuBtn('pp-scancel', L('إلغاء', 'Cancel'), 'sm') + cuBtn('pp-ssave', L('حفظ المواسم', 'Save seasons'), 'sm primary') + '</div></header><div class="scroll"><table><thead><tr><th>' + L('الموسم', 'Season') + '</th><th>' + L('بداية البيع قبله', 'Selling starts') + '</th><th>' + L('بداية الموسم', 'Season starts') + '</th><th>' + L('نهايته', 'Ends') + '</th><th>' + L('يظهر في الرسم', 'Shown') + '</th></tr></thead><tbody>' +
+      s.sea.map(function (x) { return '<tr>' + (x.own ? inp(x, 'n', 'text', L('اسم الموسم', 'Season name')) : '<td><b>' + esc(LANG === 'en' ? x.en : x.ar) + '</b></td>') + inp(x, 's', 'date', L('بداية البيع', 'Selling starts')) + inp(x, 'd', 'date', L('بداية', 'Starts')) + inp(x, 'e', 'date', L('نهاية', 'Ends')) + '<td><input type="checkbox" id="pps-' + esc(x.id) + '-on" data-pps="on" data-c="' + esc(x.id) + '" aria-label="' + esc(L('يظهر في الرسم', 'Shown')) + '"' + (x.off ? '' : ' checked') + '></td></tr>'; }).join('') +
+      '</tbody></table></div><p class="muted small" style="margin:10px 16px 14px">' + L('رمضان والعيدان من تقويم أم القرى، والعودة للمدارس تاريخ تقريبي. عدّلها حسب الإعلان الرسمي.', 'Ramadan and both Eids follow the Umm al-Qura calendar; back to school is approximate. Adjust them to the official dates.') + '</p></div>';
+  }
   // every plan the chart can show; the admin also sees own drafts that are not published
   function ppPlans() {
     var out = S.promoReqs.filter(function (r) { return r.status !== 'cancelled'; }).map(function (r) { return { id: r.id, cust: r.cust, from: r.from, to: r.to, rows: r.rows || [], st: r.status === 'approved' ? 3 : r.status === 'sent' || r.status === 'review' ? 2 : 1 }; });
@@ -3083,16 +3202,23 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     }).join('');
     return '<div class="card"><header><h2>' + (one ? L('خصومات الأسابيع: ', 'Weekly discounts: ') + ppCName(one) : L('الأسابيع المغطاة لكل عميل', 'Weeks covered per customer')) + '</h2><div class="actions"><label class="pp-sel"><span class="muted small">' + L('العميل', 'Customer') + '</span> <select id="pp-cust" data-ppf="cust"><option value="">' + L('كل العملاء', 'All customers') + '</option>' + custs.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === one ? ' selected' : '') + '>' + esc(LANG === 'en' ? c.nameEn || c.name : c.name) + '</option>'; }).join('') + '</select></label>' +
       cuBtn('pp-off', L('السابق', 'Earlier'), 'sm', -4) + cuBtn('pp-off', L('اليوم', 'Today'), 'sm', 0) + cuBtn('pp-off', L('التالي', 'Later'), 'sm', 4) + '</div></header>' +
-      '<div class="scroll"><table class="pp"><thead><tr><th>' + (one ? L('الصنف', 'Item') : L('العميل', 'Customer')) + '</th>' + ws.map(function (w) { return '<th class="pp-h' + (w <= todayIso() && ppAdd(w, 6) >= todayIso() ? ' now' : '') + '"><span class="num">' + ppDm(w) + '</span></th>'; }).join('') + (one ? '' : '<th>' + L('أول أسبوع يحتاج خطة', 'Next week to plan') + '</th>') + '</tr></thead><tbody>' + body + '</tbody></table></div>' +
+      '<div class="scroll"><table class="pp"><thead><tr><th>' + (one ? L('الصنف', 'Item') : L('العميل', 'Customer')) + '</th>' + ws.map(function (w) { return '<th class="pp-h' + (w <= todayIso() && ppAdd(w, 6) >= todayIso() ? ' now' : '') + '"><span class="num">' + ppDm(w) + '</span></th>'; }).join('') + (one ? '' : '<th>' + L('أول أسبوع يحتاج خطة', 'Next week to plan') + '</th>') + '</tr></thead><tbody>' + ppBand(ws, !one) + body + '</tbody></table></div>' +
       '<div class="pp-leg">' + [3, 2, 1, 0, 4].filter(function (x) { return !one || x < 4; }).map(function (x) { return '<span><i class="pp-k pp-' + PP_ST[x][0] + '">' + PP_ST[x][1] + '</i>' + L(PP_ST[x][2], PP_ST[x][3]) + '</span>'; }).join('') + '<span class="muted">' + (one ? L('الرقم = نسبة الخصم. W = رقم الأسبوع في السنة، ويبدأ الأحد.', 'The number is the discount. W is the week of the year, starting on Sunday.') : L('الرقم = عدد الأصناف. W = رقم الأسبوع في السنة، ويبدأ الأحد. اضغط على العميل لتفاصيله.', 'The number is how many items. W is the week of the year, starting on Sunday. Click a customer for details.')) + '</span></div></div>';
   }
+  function ppPrice(id, code) { var l = ppLim(id), x = l && l.items && l.items[code]; return x && N(x.p) > 0 ? N(x.p) : null; }
+  function ppReb(id, date) { var l = ppLim(id); return l && l.terms && l.terms.length ? cuTerm(l, date) : null; }
+  function ppRebTxt(id, date) { var T = ppReb(id, date); return T ? L('ريبيت ', 'rebate ') + '<b class="num">' + pct(T.rebate, 1) + '</b> ' + cuBasis(T.basis) : ''; }
   function ppLimits() {
-    var s = ppS(), cs = ppCusts().filter(function (c) { return ppLim(c.id) && (!s.cust || c.id === s.cust); }), codes = {};
+    var s = ppS(), cs = ppCusts().filter(function (c) { return ppLim(c.id) && (!s.cust || c.id === s.cust); }), codes = {}, one = s.cust && cs[0];
     if (!cs.length) return '<div class="empty">' + L('لم تُنشر حدود الخصم بعد.', 'The discount limits are not published yet.') + '</div>';
     cs.forEach(function (c) { Object.keys(ppLim(c.id).items || {}).forEach(function (k) { codes[k] = c.id; }); });
-    return '<div class="card"><header><h2>' + L('أعلى خصم مسموح', 'Highest discount allowed') + '</h2><span class="muted small">' + L('لكل عميل حده الخاص. لا تتجاوزه في الخطة.', 'Each customer has its own limit. Plans cannot go above it.') + '</span></header><div class="scroll"><table><thead><tr><th>' + L('الكود', 'Code') + '</th><th>' + L('الصنف', 'Item') + '</th>' + cs.map(function (c) { return '<th class="n">' + cuName(c) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    var cap = function (x) { return !hasV(x.cap) ? '<span class="tag">' + L('غير محدد', 'not set') + '</span>' : N(x.cap) > 0 ? '<b>' + pct(x.cap, 0) + '</b>' : '<span class="tag">' + L('بدون خصم', 'no discount') + '</span>'; }, T = one ? ppReb(one.id) : null;
+    return '<div class="card"><header><h2>' + L('الأسعار وأعلى خصم مسموح', 'Prices and highest discount allowed') + '</h2><span class="muted small">' + (one ? ppRebTxt(one.id) + '. ' : '') + L('الأسعار للكرتون بدون ضريبة. لا تتجاوز الحد في الخطة.', 'Prices per carton without VAT. Plans cannot go above the limit.') + '</span></header><div class="scroll"><table><thead><tr><th>' + L('الكود', 'Code') + '</th><th>' + L('الصنف', 'Item') + '</th>' +
+      (one ? ['سعر البيع|Selling price', 'الصافي بعد الريبيت|Net after rebate', 'أعلى خصم|Highest discount', 'السعر بعد أعلى خصم|Price after highest discount'].map(function (x) { x = x.split('|'); return '<th class="n">' + L(x[0], x[1]) + '</th>'; }).join('') : cs.map(function (c) { return '<th class="n">' + cuName(c) + '<div class="muted small">' + ppRebTxt(c.id) + '</div></th>'; }).join('')) + '</tr></thead><tbody>' +
       Object.keys(codes).sort(function (a, b) { return a.localeCompare(b, 'en', { numeric: true }); }).map(function (k) {
-        return '<tr><td class="num">' + esc(k) + '</td><td><div class="item-name" title="' + esc(ppItem(k, codes[k])) + '">' + esc(ppItem(k, codes[k])) + '</div></td>' + cs.map(function (c) { var x = (ppLim(c.id).items || {})[k]; return '<td class="n">' + (!x ? '<span class="muted">—</span>' : !hasV(x.cap) ? '<span class="tag">' + L('غير محدد', 'not set') + '</span>' : N(x.cap) > 0 ? '<b>' + pct(x.cap, 0) + '</b>' : '<span class="tag">' + L('بدون خصم', 'no discount') + '</span>') + '</td>'; }).join('') + '</tr>';
+        var h = '<tr><td class="num">' + esc(k) + '</td><td><div class="item-name" title="' + esc(ppItem(k, codes[k])) + '">' + esc(ppItem(k, codes[k])) + '</div></td>';
+        if (one) { var x = ppLim(one.id).items[k], P = ppPrice(one.id, k), d = N(x.cap); return h + '<td class="n">' + (P ? f2(P) : '—') + '</td><td class="n">' + (P && T ? f2(P * (1 - T.rebate)) : '—') + '</td><td class="n">' + cap(x) + '</td><td class="n">' + (P && d > 0 ? f2(P * (1 - d)) : '—') + '</td></tr>'; }
+        return h + cs.map(function (c) { var x = (ppLim(c.id).items || {})[k], P = ppPrice(c.id, k); return '<td class="n">' + (!x ? '<span class="muted">—</span>' : cap(x) + (P ? '<div class="muted small num">' + f2(P) + '</div>' : '')) + '</td>'; }).join('') + '</tr>';
       }).join('') + '</tbody></table></div></div>';
   }
   function ppList() {
@@ -3108,7 +3234,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       cuBar([ppCan() ? cuBtn('pp-new', '+ ' + L('خطة جديدة', 'New plan'), 'primary', undefined, !ppCusts().length) : S.isAdmin ? '<a class="btn" href="#customers">' + L('مراجعة الخطط واعتمادها', 'Review and approve plans') + '</a>' : '']) + '</div>';
     if (!S.ppReady) return h + '<div class="empty">' + L('جارٍ التحميل…', 'Loading…') + '</div>';
     if (!ppCusts().length) return h + '<div class="empty">' + L('لا يوجد عملاء بعد. ينشر الأدمن حدود الخصم من صفحة العملاء والعروض.', 'No customers yet. The admin publishes the discount limits from Customers & promos.') + '</div>';
-    return h + ppChart() + ppList() + ppLimits();
+    return h + ppChart() + ppSeaCard() + ppList() + ppLimits();
   };
   function ppShape(p) {   // rows follow the customer's limits, weeks follow the dates; typed discounts are kept
     var n = Math.min(26, ppNWeeks(p)), old = {}; (p.rows || []).forEach(function (r) { old[r.c] = r.d; }); p.weeks = n;
@@ -3131,21 +3257,22 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   function ppMsg(p) { var e = ppCheck(p); return e.length ? '<div class="note warn">' + L('قبل الإرسال: ', 'Before sending: ') + esc(e.join(' · ')) + '</div>' : '<div class="note">' + L('الخطة ضمن الحدود وجاهزة للإرسال.', 'The plan is within the limits and ready to send.') + '</div>'; }
   function ppEditor() {
     var s = ppS(), p = s.edit, un = Object.keys((ppLim(p.cust) || {}).items || {}).filter(function (k) { return !(ppCap(p.cust, k) > 0); });
-    return '<div class="head"><div><h1>' + (p.id ? L('تعديل الخطة', 'Edit plan') : L('خطة عروض جديدة', 'New promo plan')) + ': ' + ppCName(p.cust) + '</h1><p>' + L('اكتب الخصم لكل أسبوع، أو اكتبه في «كل الأسابيع» ليُعبأ الصف كاملاً.', 'Type the discount per week, or use “All weeks” to fill the row.') + '</p></div>' +
+    return '<div class="head"><div><h1>' + (p.id ? L('تعديل الخطة', 'Edit plan') : L('خطة عروض جديدة', 'New promo plan')) + ': ' + ppCName(p.cust) + '</h1><p>' + L('اكتب الخصم لكل أسبوع، أو اكتبه في «كل الأسابيع» ليُعبأ الصف كاملاً.', 'Type the discount per week, or use “All weeks” to fill the row.') + ' ' + ppRebTxt(p.cust, p.from) + '</p></div>' +
       cuBar([cuBtn('pp-back', s.ask === 'back' ? L('خروج بدون حفظ؟ اضغط مرة أخرى', 'Leave without saving? Press again') : L('رجوع', 'Back')), cuBtn('pp-save', L('حفظ كمسودة', 'Save draft')), cuBtn('pp-send', s.ask === 'send' ? L('تأكيد الإرسال', 'Confirm sending') : L('إرسال للاعتماد', 'Send for approval'), 'primary')].concat(p.id ? [cuBtn('pp-drop', s.ask === 'drop' ? L('اضغط مرة أخرى للإلغاء', 'Press again to cancel it') : L('إلغاء الخطة', 'Cancel plan'), 'danger')] : [])) + '</div>' +
       (p.reply ? '<div class="note warn">' + L('ملاحظة الأدمن: ', 'Admin note: ') + '<span data-raw>' + esc(p.reply) + '</span></div>' : '') +
       '<div class="card"><div class="body"><div class="grid"><label class="field"><span>' + L('العميل', 'Customer') + '</span><select id="pp-ecust" data-ppf="ecust">' + ppCusts().map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === p.cust ? ' selected' : '') + '>' + esc(LANG === 'en' ? c.nameEn || c.name : c.name) + '</option>'; }).join('') + '</select></label>' +
       [['from', L('من', 'From')], ['to', L('إلى', 'To')]].map(function (f) { return '<label class="field"><span>' + f[1] + '</span><input type="date" id="pp-' + f[0] + '" data-ppf="' + f[0] + '" min="' + ppAdd(todayIso(), PP_LEAD) + '" value="' + esc(p[f[0]] || '') + '"></label>'; }).join('') + '<label class="field"><span>' + L('ملاحظة للأدمن', 'Note to the admin') + '</span><input type="text" id="pp-note" data-ppf="note" value="' + esc(p.note || '') + '"></label></div></div></div><div id="pp-msg">' + ppMsg(p) + '</div>' +
-      '<div class="card"><div class="scroll"><table><thead><tr><th>' + L('الكود', 'Code') + '</th><th>' + L('الصنف', 'Item') + '</th><th class="n">' + L('أعلى خصم', 'Limit') + '</th><th class="n">' + L('كل الأسابيع %', 'All weeks %') + '</th>' + cuArr([], p.weeks).map(function (x, i) { return '<th class="n"><span class="num">' + (p.from ? 'W' + ppWk(ppAdd(p.from, 7 * i)) + '<br>' + ppDm(ppAdd(p.from, 7 * i)) : i + 1) + '</span></th>'; }).join('') + '</tr></thead><tbody>' + (p.rows.map(function (r) {
+      '<div class="card"><div class="scroll"><table><thead><tr><th>' + L('الكود', 'Code') + '</th><th>' + L('الصنف', 'Item') + '</th><th class="n">' + L('السعر', 'Price') + '</th><th class="n">' + L('أعلى خصم', 'Limit') + '</th><th class="n">' + L('كل الأسابيع %', 'All weeks %') + '</th>' + cuArr([], p.weeks).map(function (x, i) { return '<th class="n"><span class="num">' + (p.from ? 'W' + ppWk(ppAdd(p.from, 7 * i)) + '<br>' + ppDm(ppAdd(p.from, 7 * i)) : i + 1) + '</span>' + (p.from ? ppTags(ppAdd(p.from, 7 * i)) : '') + '</th>'; }).join('') + '</tr></thead><tbody>' + (p.rows.map(function (r) {
         var cap = ppCap(p.cust, r.c), same = r.d.every(function (x) { return x === r.d[0]; });
         var inp = function (id, attr, v, lb) { return '<input type="number" min="0" max="' + cuP(cap) + '" step="any" style="width:62px" class="' + (cuFrac(v) > cap + 1e-9 ? 'pp-over' : '') + '" id="' + id + '" ' + attr + ' data-c="' + esc(r.c) + '" aria-label="' + esc(lb + ' ' + r.c) + '" value="' + (v ? v : '') + '">'; };
-        return '<tr><td class="num">' + esc(r.c) + '</td><td><div class="item-name" title="' + esc(ppItem(r.c, p.cust)) + '">' + esc(ppItem(r.c, p.cust)) + '</div></td><td class="n"><b>' + pct(cap, 0) + '</b></td><td class="n">' + inp('ppa-' + esc(r.c), 'data-ppa="1"', same ? cuP(r.d[0]) : '', L('كل الأسابيع', 'All weeks')) + '</td>' + r.d.map(function (x, i) { return '<td class="n">' + inp('ppd-' + esc(r.c) + '-' + i, 'data-ppd="' + i + '"', cuP(x), L('أسبوع ', 'Week ') + (i + 1)) + '</td>'; }).join('') + '</tr>';
-      }).join('') || '<tr><td colspan="5" class="muted">' + L('لا توجد أصناف مسموح خصمها لهذا العميل.', 'No items may be discounted for this customer.') + '</td></tr>') + '</tbody></table></div></div>' +
+        return '<tr><td class="num">' + esc(r.c) + '</td><td><div class="item-name" title="' + esc(ppItem(r.c, p.cust)) + '">' + esc(ppItem(r.c, p.cust)) + '</div></td><td class="n">' + (ppPrice(p.cust, r.c) ? f2(ppPrice(p.cust, r.c)) : '—') + '</td><td class="n"><b>' + pct(cap, 0) + '</b></td><td class="n">' + inp('ppa-' + esc(r.c), 'data-ppa="1"', same ? cuP(r.d[0]) : '', L('كل الأسابيع', 'All weeks')) + '</td>' + r.d.map(function (x, i) { return '<td class="n">' + inp('ppd-' + esc(r.c) + '-' + i, 'data-ppd="' + i + '"', cuP(x), L('أسبوع ', 'Week ') + (i + 1)) + '</td>'; }).join('') + '</tr>';
+      }).join('') || '<tr><td colspan="6" class="muted">' + L('لا توجد أصناف مسموح خصمها لهذا العميل.', 'No items may be discounted for this customer.') + '</td></tr>') + '</tbody></table></div></div>' +
       (un.length ? '<p class="muted small">' + L('بدون خصم حالياً: ', 'No discount for now: ') + '<span class="num">' + esc(un.join(', ')) + '</span></p>' : '');
   }
   function ppInput(ds, val) {
     var s = ppS(), p = s.edit;
     if (ds.ppf === 'cust') { s.cust = val; render(); return true; }
+    if (ds.pps) { var q = (s.sea || []).filter(function (x) { return x.id === ds.c; })[0]; if (q) { if (ds.pps === 'on') q.off = !val; else q[ds.pps] = val; q.ch = true; } return true; }
     if (!p) return false;
     if (ds.ppf === 'note') { p.note = val; s.dirty = true; return true; }
     if (ds.ppf === 'ecust') { p.cust = val; p.rows = []; ppShape(p); s.dirty = true; s.ask = ''; render(); return true; }
@@ -3165,6 +3292,15 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   function ppAsk(k) { var s = ppS(); if (s.ask === k) { s.ask = ''; return true; } s.ask = k; render(); return false; }
   function ppFail(e) { ppS().ask = ''; var m = String((e && e.message) || ''); if (/promo_too_late|promo_over_limit|promo_locked/.test(m)) { toast(/late/.test(m) ? L('لم تُرسل: فات موعد الإرسال.', 'Not sent: too late for this period.') : /limit/.test(m) ? L('لم تُرسل: تغيّر الحد المسموح لأحد الأصناف.', 'Not sent: the limit of an item has changed.') : L('لم تُحفظ: الأدمن يراجع هذه الخطة الآن.', 'Not saved: the admin is reviewing this plan.')); render(); } else fail(e); }
   var PPACT = {
+    'pp-sea': function () { ppS().sea = clone(ppSeasons(todayIso(), ppAdd(todayIso(), 365))); render(); },
+    'pp-scancel': function () { ppS().sea = null; render(); },
+    'pp-sadd': function () { var d = ppFirst(); ppS().sea.push({ id: 'own-' + Date.now().toString(36), n: '', ar: '', own: true, ch: true, s: d, d: ppAdd(d, 7), e: ppAdd(d, 13) }); render(); },
+    'pp-ssave': function () {
+      var s = ppS(), bad = s.sea.filter(function (x) { return x.ch && !(x.own && x.off) && (!x.s || !x.d || !x.e || x.s > x.d || x.d > x.e || (x.own && !String(x.n || '').trim())); })[0], out = Object.assign({}, S.settings.promoSeasons || {});
+      if (bad) { toast(L('راجع الاسم والتواريخ: بداية البيع ثم الموسم ثم نهايته', 'Check the name and dates: selling start, season start, end')); return; }
+      s.sea.forEach(function (x) { if (!x.ch) return; if (x.own && x.off) { delete out[x.id]; return; } out[x.id] = { s: x.s, d: x.d, e: x.e, off: !!x.off }; if (x.own) out[x.id].n = String(x.n).trim(); });
+      write(function () { return S.db.doc('config/settings').update({ promoSeasons: out }); }).then(function () { s.sea = null; toast(L('حُفظت المواسم', 'Seasons saved')); render(); }).catch(fail);
+    },
     'pp-cust': function (el) { ppS().cust = el.dataset.v; render(); },
     'pp-off': function (el) { var s = ppS(), v = +el.dataset.v; s.off = v ? s.off + v : 0; render(); },
     'pp-new': function () { var s = ppS(), f = ppFirst(), c = s.cust || ppCusts()[0].id; s.edit = { cust: c, from: f, to: ppAdd(f, 27), rows: [], note: '' }; ppShape(s.edit); s.dirty = false; s.ask = ''; render(); },
@@ -3180,16 +3316,17 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   function cuCapOf(c, code) {   // the lowest safe discount under the rebate in force now and any later one already entered
     var x = cuPrices(c.id)[code] || {}, k = cuCost(code), m = cuMin(c), now = cuTerm(c), T = [now].concat((c.terms || []).filter(function (t) { return t.from > todayIso(); }));
     if (!k || !(N(x.p) > 0)) return null;
-    return Math.min.apply(null, T.map(function (t) { return E.promoCalc({ disc: [0], price: N(x.p), cost: k.v, rebate: N(t.rebate), basis: t.basis, minMargin: m.minMargin, minPromo: m.minPromo }).cap; }));
+    return Math.min.apply(null, T.map(function (t) { return E.promoCalc({ disc: [0], price: N(x.p), cost: k.v, rebate: N(t.rebate), basis: t.basis, minMargin: mkFloor(code, c), minPromo: m.minPromo, market: mkLim(code) }).cap; }));
   }
   function cuLimOf(c) {
-    var P = cuPrices(c.id), it = {}; Object.keys(P).sort().forEach(function (k) { if (k === 'id' || !P[k] || !(N(P[k].p) > 0)) return; var a = cuCapOf(c, k); it[k] = { n: cuItem(k, c.id), cap: a === null ? null : hasV(P[k].mx) ? N(P[k].mx) : a }; });
-    return { name: c.name, nameEn: c.nameEn || '', active: c.active !== false, items: it };
+    var P = cuPrices(c.id), it = {}; Object.keys(P).sort().forEach(function (k) { if (k === 'id' || !P[k] || !(N(P[k].p) > 0)) return; var a = cuCapOf(c, k); it[k] = { n: cuItem(k, c.id), p: N(P[k].p), cap: a === null ? null : hasV(P[k].mx) ? N(P[k].mx) : a }; });
+    return { name: c.name, nameEn: c.nameEn || '', active: c.active !== false, terms: (c.terms || []).map(function (x) { return { from: x.from, rebate: N(x.rebate), basis: x.basis === 'after' ? 'after' : 'orig' }; }), items: it };
   }
   function cuLimDiff() {   // how many limits operations see that are out of date
     var n = 0; S.customers.forEach(function (c) {
       var a = cuLimOf(c), b = ppLim(c.id) || { items: {} }, ks = {}, m = 0; Object.keys(a.items).concat(Object.keys(b.items || {})).forEach(function (k) { ks[k] = 1; });
-      Object.keys(ks).forEach(function (k) { var x = a.items[k], y = (b.items || {})[k]; if (!x || !y || (hasV(x.cap) ? N(x.cap) : -1) !== (hasV(y.cap) ? N(y.cap) : -1)) m++; });
+      Object.keys(ks).forEach(function (k) { var x = a.items[k], y = (b.items || {})[k]; if (!x || !y || (hasV(x.cap) ? N(x.cap) : -1) !== (hasV(y.cap) ? N(y.cap) : -1) || N(x.p) !== N(y.p)) m++; });
+      var tk = function (d) { return (d.terms || []).map(function (x) { return [x.from, N(x.rebate), x.basis].join(); }).sort().join('|'); }; if (!m && tk(a) !== tk(b)) m = 1;
       if (!m && (a.name !== b.name || a.nameEn !== (b.nameEn || '') || a.active !== (b.active !== false))) m = 1; n += m;
     });
     S.promoLimits.forEach(function (l) { if (!cuCust(l.id)) n++; });
@@ -3211,8 +3348,9 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     }).join('') + '</tbody></table></div></div>';
   }
   CUACT['cu-lim'] = function () {
+    if (!mkOk()) return;
     var gone = S.promoLimits.filter(function (l) { return !cuCust(l.id); });
-    Promise.all(S.customers.map(function (c) { var d = cuLimOf(c); d.at = todayIso(); return write(function () { return S.db.doc('promoLimits/' + c.id).set(d); }); }).concat(gone.map(function (l) { return write(function () { return S.db.doc('promoLimits/' + l.id).delete(); }); }))).then(function () { toast(L('نُشرت حدود الخصم للعمليات', 'Discount limits published to operations')); render(); }).catch(fail);
+    Promise.all(S.customers.map(function (c) { var d = cuLimOf(c); d.at = todayIso(); return write(function () { return S.db.doc('promoLimits/' + c.id).set(d); }); }).concat(gone.map(function (l) { return write(function () { return S.db.doc('promoLimits/' + l.id).delete(); }); }))).then(function () { toast(L('تحدّثت صفحة العمليات', 'Operations page updated')); render(); }).catch(fail);
   };
   CUACT['cu-ropen'] = function (el) {
     var s = cuS(), r = S.promoReqs.filter(function (x) { return x.id === el.dataset.v; })[0]; if (!r) return; var p = cuReqPlan(r);
@@ -4614,7 +4752,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   function alCats() { return AL_ROLE[S.role] || AL_ROLE.none; }
   function alList() {
     var key = [S.role, S.uid, todayIso(), LANG].join('|');
-    if (AL_C.key === key && AL_C.plan === D.plan && AL_C.sh === S.shipments && AL_C.tk === S.tasks && AL_C.pr === S.promoReqs && AL_C.pl === S.promoLimits && AL_C.cp === S.custPrices && AL_C.cs === S.customers && AL_C.set === S.settings) return AL_C.list;
+    if (AL_C.key === key && AL_C.plan === D.plan && AL_C.sh === S.shipments && AL_C.tk === S.tasks && AL_C.pr === S.promoReqs && AL_C.pl === S.promoLimits && AL_C.cp === S.custPrices && AL_C.cs === S.customers && AL_C.rv === S.rivals && AL_C.ri === S.rivalItems && AL_C.set === S.settings) return AL_C.list;
     var ok = {}, out = [], td = E.dayNum(todayIso());
     alCats().forEach(function (c) { ok[c] = 1; });
     function add(cat, sev, t, d, act, when) { out.push({ cat: cat, sev: sev, t: t, d: d || '', act: act || null, when: when || '' }); }
@@ -4694,10 +4832,10 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
         if (!S.isAdmin && r.status === 'returned') add('promos', 0, L('خطة عروض أُعيدت للتعديل: ', 'Promo plan returned: ') + nm, r.reply || '', pa, r.from);
       });
       if (!S.isAdmin) ppCusts().forEach(function (c) { var g = ppGap(pls, c.id), d = g ? E.dayNum(g.by) - td : 99; if (d <= 7) add('promos', 1, L('أسبوع بدون عروض: ', 'Week without promos: ') + (LANG === 'en' ? c.nameEn || c.name : c.name), L('أسبوع ', 'Week of ') + g.from + L('. أرسل الخطة قبل ', '. Send the plan by ') + g.by, pa, g.by); });
-      if (S.isAdmin && S.customers.length) { var ld = cuLimDiff(); if (ld) add('promos', 1, L('حدود الخصم عند العمليات تحتاج تحديثاً', 'Discount limits shown to operations are out of date'), ld + L(' صنف تغيّر حده', ' limits changed'), pa); }
+      if (S.isAdmin && S.customers.length && mkOk()) { var ld = cuLimDiff(); if (ld) add('promos', 1, L('أسعار أو حدود صفحة العمليات تحتاج تحديثاً', 'Prices or limits shown to operations are out of date'), ld + L(' صنف تغيّر', ' items changed'), pa); }
     }
     out.sort(function (a, b) { return a.sev - b.sev || String(a.when || '9999').localeCompare(String(b.when || '9999')); });
-    AL_C = { key: key, plan: D.plan, sh: S.shipments, tk: S.tasks, pr: S.promoReqs, pl: S.promoLimits, cp: S.custPrices, cs: S.customers, set: S.settings, list: out };
+    AL_C = { key: key, plan: D.plan, sh: S.shipments, tk: S.tasks, pr: S.promoReqs, pl: S.promoLimits, cp: S.custPrices, cs: S.customers, rv: S.rivals, ri: S.rivalItems, set: S.settings, list: out };
     return out;
   }
   function alState() { return S.al || (S.al = { cat: '', sev: '', more: {} }); }
@@ -5834,6 +5972,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
       S.db.collection('tasks').limit(2000).onSnapshot(function (q) { S.tasks = q.docs.map(function (d) { return Object.assign({}, d.data(), { id: d.id }); }); schedule(); if (S.taskDrawer || S.drawer || S.supDrawer) { if (S.supDrawer && !S.taskDrawer) renderSupDrawer(); else renderDrawer(); } }, function () { /* optional */ });
       S.db.collection('taskNotes').limit(5000).onSnapshot(function (q) { S.tnotes = q.docs.map(function (d) { return Object.assign({}, d.data(), { id: d.id }); }); schedule(); if (S.taskDrawer && !(document.activeElement && document.activeElement.id === 'tk-comment' && document.activeElement.value)) renderDrawer(); }, function () { /* optional */ });
       // customers, their prices and promo plans: the database returns them to admins only
+      ['rivals', 'rivalItems'].forEach(function (c) { S.db.collection(c).limit(1000).onSnapshot(function (q) { S[c] = q.docs.map(function (d) { return Object.assign({}, d.data(), { id: d.id }); }); S.mkN[c] = 1; if (S.view === 'customers') schedule(); }, function () { /* optional */ }); });
       ['customers', 'custPrices', 'promos'].forEach(function (c) { S.db.collection(c).limit(1000).onSnapshot(function (q) { S[c] = q.docs.map(function (d) { return Object.assign({}, d.data(), { id: d.id }); }); S.custReady = true; if (S.view === 'customers') schedule(); }, function () { /* optional */ }); });
       ['promoLimits', 'promoReqs'].forEach(function (c) { S.db.collection(c).limit(1000).onSnapshot(function (q) { S[c] = q.docs.map(function (d) { return Object.assign({}, d.data(), { id: d.id }); }); S.ppReady = true; schedule(); }, function () { /* optional */ }); });
       S.db.collection('salesdata').limit(500).onSnapshot(function (q) { S.sdata = q.docs.map(function (d) { return Object.assign({}, d.data(), { m: d.id }); }).sort(function (a, b) { return String(a.m).localeCompare(String(b.m)); }); schedule(); }, function () { /* optional */ });
