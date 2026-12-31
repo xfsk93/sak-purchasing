@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="sak-build" content="20261231223807">
+<meta name="sak-build" content="20261231224940">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAK Purchasing</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1396,6 +1396,16 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
        Only items selling on >= 3 days a month are judged. A gap counts if it is >= max(14, 3 x the item's usual gap).
        Returns {month: days without stock} for months with >= 5 such days.
      adjustMonth: > 20 days out → the month is left out; 5–20 days → sales scaled to a full month (at most x2). */
+  /* Does a sales file whose first and last invoice days are `first` and `last` cover month `mo`? (owner 2027-01-01: invoices stop for the
+     stock count, so the last day can be empty.) Fridays without invoices never count as missing. full = nothing missing; ask = the month
+     is over and at most 7 days at its edges have no invoices, the user confirms they were closed days; otherwise the month is incomplete. */
+  function fileCover(first, last, mo, today) {
+    var a = dayNum(mo + '-01'), b = a + new Date(Date.UTC(+mo.slice(0, 4), +mo.slice(5, 7), 0)).getUTCDate() - 1, f = dayNum(first), l = dayNum(last), miss = [], d;
+    if (f <= a && l >= b) return { full: true, ask: false, miss: miss };
+    for (d = a; d <= b; d++) if ((d < f || d > l) && new Date(dayIso(d) + 'T00:00:00Z').getUTCDay() !== 5) miss.push(dayIso(d));
+    var over = b < dayNum(today);
+    return { full: over && !miss.length, ask: over && miss.length > 0 && miss.length <= 7, miss: miss };
+  }
   function findOutDays(saleDays, from, to, months) {
     var out = {}; if (!months.length || !from || !to) return out;
     var inside = function (d) { return months.indexOf(d.slice(0, 7)) >= 0; };
@@ -1497,7 +1507,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     o.verdict = raw <= 0.005 ? 'ours' : o.need < N(p.minPromo) - 1e-9 ? 'near' : typeof p.cap !== 'number' ? 'nocap' : o.need <= p.cap + 1e-9 ? 'match' : typeof p.safe === 'number' && o.need <= p.safe + 1e-9 ? 'raise' : 'skip';
     return o;
   }
-  var api = { promoCalc: promoCalc, promoImpact: promoImpact, matchCalc: matchCalc, pickPromo: pickPromo, spreadPromos: spreadPromos, netCalc: netCalc, computePlan: computePlan, findOutDays: findOutDays, adjustMonth: adjustMonth, computeLanded: computeLanded, dayNum: dayNum, dayIso: dayIso,
+  var api = { promoCalc: promoCalc, promoImpact: promoImpact, matchCalc: matchCalc, pickPromo: pickPromo, spreadPromos: spreadPromos, netCalc: netCalc, computePlan: computePlan, fileCover: fileCover, findOutDays: findOutDays, adjustMonth: adjustMonth, computeLanded: computeLanded, dayNum: dayNum, dayIso: dayIso,
     supplierOf: supplierOf, STATUSES: STATUSES, N: N };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SAK = api;
 })(typeof window !== 'undefined' ? window : this);
@@ -1514,6 +1524,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   function pct(x, d) { return x === null || x === undefined || !isFinite(x) ? '—' : fmt(x * 100, d || 0) + '%'; }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function todayIso() { return new Date().toISOString().slice(0, 10); }
+  function localDay() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }   // the user's own calendar day (todayIso is UTC, 3 hours behind Riyadh)
   function numOrNull(v) { if (v === '' || v === null || v === undefined) return null; var n = Number(v); return isFinite(n) ? n : null; }
 
   var ST = {
@@ -2456,7 +2467,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   }
   function r2(x) { return Math.round(x * 100) / 100; }
   function r3(x) { return Math.round(x * 1000) / 1000; }
-  function sfBuild(recs, fileName) {
+  function sfBuild(recs, fileName, closed) {
     var days = [], out = {};
     recs.forEach(function (r) { if (r.day && r.tot !== null) days.push(r.day); });   // file coverage uses every line
     if (!days.length) return null;
@@ -2485,7 +2496,8 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     var docs = {};
     Object.keys(out).sort().forEach(function (mo) {
       var d = out[mo], from = first > mo + '-01' ? first : mo + '-01', to = last < monthEnd(mo) ? last : monthEnd(mo);
-      docs[mo] = { m: mo, from: from, to: to, full: from === mo + '-01' && to === monthEnd(mo), file: fileName || '', at: todayIso(), c: d.c, p: d.p,
+      var fl = E.fileCover(first, last, mo, localDay()).full || !!(closed || {})[mo]; if (fl) { from = mo + '-01'; to = monthEnd(mo); }
+      docs[mo] = { m: mo, from: from, to: to, full: fl, file: fileName || '', at: todayIso(), c: d.c, p: d.p,
         r: Object.keys(d.r).map(function (k) { var a = d.r[k]; return [a[0], a[1], a[2], a[3], a[4], r3(a[5]), r3(a[6]), r2(a[7]), r2(a[8]), r2(a[9]), a[10], r3(a[11])]; }),
         i: Object.keys(d.i).map(function (k) { var p = k.split('|'), b = d.i[k]; return [+p[0], p[1], +p[2], Object.keys(b.inv).length, b.first, b.last]; }),
         last: d.last, names: d.names, lines: d.lines, byCust: d.byCust, noCity: d.noCity };
@@ -5516,8 +5528,8 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     var m = S.simp, agg = {}, br = {}, months = {}, unknown = {}, skipped = {}, days = [], pc = {}, pcBr = {};
     if (m.hasDate) m.recs.forEach(function (r) { if (r.day) days.push(r.day); });
     days.sort(); var first = days[0], last = days[days.length - 1];
-    // a month counts only if the file covers it fully (starts on the 1st or earlier, runs to its last day)
-    function complete(mo) { return !first || (first <= mo + '-01' && last >= monthEnd(mo)); }
+    // a month counts only if the file covers it fully; closed days at its edges are fine once the user confirms them (E.fileCover)
+    function complete(mo) { return !first || !!(m.closed || {})[mo] || E.fileCover(first, last, mo, localDay()).full; }
     var unsplit = {};
     // a month is not split by branch if it has invoices numbered without a branch letter (the early ones); credit notes do not count
     m.recs.forEach(function (r) { if (m.hasDate && r.month && r.old) unsplit[r.month] = 1; });
@@ -5545,6 +5557,10 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     var a = salesAgg(), ms = Object.keys(a.months).sort(), n = Object.keys(a.agg).length;
     var h = '<div class="note" style="margin-top:12px">' + L('قُرئ ', 'Read ') + '<b class="num">' + m.recs.length + '</b>' + L(' سطر مبيعات من «', ' sales lines from “') + esc(m.name) + L('». أصناف مطابقة: ', '”. Matched SKUs: ') + '<b class="num">' + n + '</b>' + (a.unknown.length ? L(' · أكواد غير معروفة: ', ' · unknown codes: ') + '<span class="num">' + a.unknown.length + '</span>' : '') + '</div>';
     if (a.skipped.length) h += '<div class="note warn" style="margin-top:8px">' + L('تُجوهلت أشهر غير مكتملة في الملف (الملف من ', 'Incomplete months were left out (the file runs from ') + '<span class="num">' + esc(a.first) + '</span>' + L(' إلى ', ' to ') + '<span class="num">' + esc(a.last) + '</span>): <b class="num">' + a.skipped.join('، ') + '</b>. ' + L('ارفعها لاحقاً في ملف يغطي الشهر كاملاً.', 'Upload them later in a file that covers the whole month.') + '</div>';
+    if (m.hasDate && a.first) a.skipped.concat(Object.keys(m.closed || {})).forEach(function (mo) {
+      var cv = E.fileCover(a.first, a.last, mo, localDay()), on = !!(m.closed || {})[mo]; if (!cv.ask) return;
+      h += '<div class="note' + (on ? '' : ' warn') + '" style="margin-top:8px"><label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="sim-closed-' + mo + '" data-act="sim-closed" data-v="' + mo + '"' + (on ? ' checked' : '') + ' style="width:auto;margin-top:4px"><span><b>' + L('اعتبر ', 'Count ') + '<span class="num">' + mo + '</span>' + L(' شهراً كاملاً', ' as a full month') + '</b><br>' + L('لا توجد فواتير في: ', 'No invoices on: ') + '<span class="num">' + cv.miss.join(', ') + '</span>. ' + L('علّم المربع إذا كانت الفواتير متوقفة في هذه الأيام، مثل الجرد أو الإجازة.', 'Tick the box if invoicing was stopped on these days, such as a stock count or a holiday.') + '</span></label></div>';
+    });
     var nOut = Object.keys(a.outDays).length;
     if (nOut) h += '<div class="note warn" style="margin-top:8px">' + L('يبدو أن ', 'It looks like ') + '<b class="num">' + nOut + '</b>' + L(' صنفاً كان نافداً جزءاً من شهر أو أكثر (توقف بيعها مدة أطول بكثير من المعتاد لها). تُصحَّح مبيعات تلك الأشهر: 5–20 يوماً نفاد تُكمَّل لشهر كامل (حتى الضعف)، وأكثر من 20 يوماً يُستبعد الشهر من المتوسط.', ' items were out of stock for part of a month or more (no sales for much longer than usual). Those months are corrected: 5–20 days out are scaled to a full month (at most x2); more than 20 days and the month is left out of the average.') + '</div>';
     if (m.hasBr) h += '<div class="note" style="margin-top:8px">' + L('الفروع من رقم الفاتورة: R الرياض، J جدة، D الدمام (والمرتجعات RR وRJ وRD). الأشهر التي فيها فواتير بلا حرف فرع تُحسب في الإجمالي فقط.', 'Branches from the invoice number: R Riyadh, J Jeddah, D Dammam (returns RR, RJ, RD). Months with invoices without a branch letter count in the total only.') + '</div>';
@@ -5558,7 +5574,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
   // Finance → Sales analysis: what this upload will store (salesdata/{month})
   function sfPreview(m) {
     if (!m.money) return m.hasDate ? '<div class="note warn" style="margin-top:8px">' + L('الملف بلا أعمدة الإجمالي ورقم الفاتورة، فلن يتحدث «تحليل المبيعات» و«الأرباح» في المالية.', 'The file has no total and invoice number columns, so Finance → Sales analysis and Profit are not updated.') + '</div>' : '';
-    if (!m.sfb) { m.sfb = sfBuild(m.recs, m.name); m.sfp = m.sfb ? sfPlan(m.sfb) : { save: [], keep: [] }; }
+    if (!m.sfb) { m.sfb = sfBuild(m.recs, m.name, m.closed); m.sfp = m.sfb ? sfPlan(m.sfb) : { save: [], keep: [] }; }
     if (!m.sfb) return '';
     var inv = 0, cust = {}; m.sfp.save.forEach(function (mo) { var d = m.sfb.docs[mo]; d.i.forEach(function (x) { inv += x[3]; }); d.c.forEach(function (c) { cust[c] = 1; }); });
     return '<div class="note" style="margin-top:8px">' + L('المالية ← تحليل المبيعات والأرباح: يُحفظ ', 'Finance → Sales analysis and Profit: saves ') + '<b class="num">' + m.sfp.save.length + '</b>' + L(' شهر (', ' months (') + '<span class="num">' + esc(m.sfp.save.join(', ')) + '</span>) · <b class="num">' + f0(inv) + '</b>' + L(' فاتورة بيع · ', ' sale invoices · ') + '<b class="num">' + Object.keys(cust).length + '</b>' + L(' عميل. الشهر غير المكتمل يُحفظ كجزئي ويُستبدل عند رفع ملف أحدث.', ' customers. An incomplete month is saved as partial and replaced by a later file.') +
@@ -5873,6 +5889,7 @@ window.SAK_EN = {"،": ",", "و": "and", "لا": "No", "شهر": "mo", "شهر."
     'lang': function () { LANG = LANG === 'en' ? 'ar' : 'en'; try { localStorage.setItem('sak-lang', LANG); } catch (e) { /* not saved */ } applyLang(); render(); renderDrawer(); renderSupDrawer(); },
     'trk': function (el) { S.trk = el.dataset.v; render(); },
     'simple': function (el) { S.simple = el.dataset.v === '1'; render(); },
+    'sim-closed': function (el) { var m = S.simp, v = el.getAttribute('data-v'); if (!m || S.busy) return; m.closed = m.closed || {}; if (m.closed[v]) delete m.closed[v]; else m.closed[v] = 1; m.sfb = null; render(); },
     'cancel-sales': function () { S.simp = null; render(); },
     'apply-sales': function () { applySales(); },
     'export-track': function () { exportXlsx('Tracking', 'SAK-shipment-tracking', exportTrack()); },
